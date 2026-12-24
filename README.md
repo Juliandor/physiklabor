@@ -1,6 +1,6 @@
 # Physiklabor
 
-112 interaktive Physik-Animationen auf Deutsch, geordnet nach dem LehrplanPLUS für das Gymnasium in Bayern, Klasse 7 bis 13. Zu jeder Animation gibt es Regler, Messwerte, ein Diagramm und einen Theorieteil.
+183 interaktive Physik-Animationen auf Deutsch, geordnet nach dem LehrplanPLUS für das Gymnasium in Bayern, Klasse 7 bis 13. Zu jeder Animation gibt es Regler, Messwerte, einen Merksatz, Aufgaben mit Lösung und einen Theorieteil. Messreihen lassen sich als Diagramm mit Ausgleichsgerade auswerten, dazu gibt es ein Arbeitsblatt zum Drucken und einen Vollbildmodus für den Beamer.
 
 Zur Seite: https://juliandor.github.io/physiklabor/
 

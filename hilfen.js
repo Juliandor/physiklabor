@@ -78,7 +78,7 @@ class Stift {
     c.globalAlpha = o.a ?? 1; c.stroke(); c.globalAlpha = 1; c.setLineDash([]);
   }
   // schwarze Körper erscheinen als Stahl
-  stoff(o, gross) { return o.f === this.ink && gross && o.fa == null ? { ...o, f: this.stahl } : o; }
+  stoff(o, gross) { return o.f === this.ink && gross && o.fa == null ? { ...o, f: this.stahl ?? o.f } : o; }
   // Boden: helle Fläche mit Kante und Schraffur
   grund(x, y, w, h) { const c = this.c; c.save(); c.beginPath(); c.rect(x, y, w, h); this.flaeche(this.erde); c.clip(); for (let q = x - h; q < x + w; q += 9) this.linie(q, y + h, q + h, y, { w: .5, c: this.grau }); c.restore(); this.linie(x, y, x + w, y, { w: 2.2 }); }
   flaeche(f, a = 1) { const c = this.c; c.fillStyle = f; c.globalAlpha = a; c.fill(); c.globalAlpha = 1; }
@@ -121,7 +121,7 @@ class Stift {
   // Stabmagnet, Nordpol zeigt in Richtung a
   magnet(x, y, w, h, a = 0) {
     const c = this.c; c.save(); c.translate(x, y); c.rotate(a); this.kasten(0, -h / 2, w / 2, h, { f: this.rot }); this.kasten(-w / 2, -h / 2, w / 2, h, { f: this.gruen });
-    for (const [t, q] of [['N', 1], ['S', -1]]) { c.save(); c.translate(q * (w / 2 - Math.min(h, w / 2) * .5), 0); c.rotate(-a); this.text(t, 0, 0, { halo: false, c: this.auf, b: 700, s: Math.min(20, h * .7) }); c.restore(); } c.restore();
+    for (const [t, q] of [['N', 1], ['S', -1]]) { c.save(); c.translate(q * (w / 2 - Math.min(h, w / 2) * .5), 0); c.rotate(-a); this.text(t, 0, 0, { halo: false, rand: 0, c: this.auf, b: 700, s: Math.min(20, h * .7) }); c.restore(); } c.restore();
   }
   nadel(x, y, a, l) { const u = Math.cos(a) * l, v = Math.sin(a) * l; this.linie(x, y, x - u, y - v, { w: Math.max(2, l * .22), c: this.gruen }); this.linie(x, y, x + u, y + v, { w: Math.max(2, l * .22), c: this.rot }); }
   feder(x1, y1, x2, y2, n = 12, b = 10, o = {}) {

@@ -8,9 +8,9 @@ const htmlZeichen = s => { const [a, b] = s.split('_'); return `<i>${a}</i>${b ?
 const GRIECH = { α: 'alpha', β: 'beta', γ: 'gamma', δ: 'delta', ε: 'varepsilon', η: 'eta', ϑ: 'vartheta', κ: 'kappa', λ: 'lambda', μ: 'mu', µ: 'mu', ν: 'nu', π: 'pi', ρ: 'rho', σ: 'sigma', τ: 'tau', φ: 'varphi', ψ: 'psi', ω: 'omega', Δ: 'Delta', Φ: 'varPhi', Ω: 'Omega', ħ: 'hbar', '·': 'cdot', '√': 'surd', '≤': 'le', '≥': 'ge', '≈': 'approx', '~': 'sim', '→': 'to', '∞': 'infty' }, TIEF = '₀₁₂₃₄₅₆₇₈₉', HOCHZ = '⁰¹²³⁴⁵⁶⁷⁸⁹';
 const FEST = { '−': '-', '½': '\\tfrac12 ', '′': "'", '″': "''", '\u00a0': '\\;', '°': '^\\circ ', '%': '\\%', 'Û': '\\hat U ', 'Î': '\\hat I ', '&': '\\&' };
 function texText(t, kursiv) {
-  let o = ''; const teile = t.replace(/^½(?=$)/, '½').match(/\d+,\d+|(?:arcsin|sin|cos|tan|ln|lg|log)(?![a-zäöü])|[A-Za-zÄÖÜäöüß]+\.?(?:[ -]+[A-Za-zÄÖÜäöüß]{2,}\.?)*|x̂|./gsu) ?? [];
+  let o = ''; const teile = t.replace(/^½(?=$)/, '½').match(/\d+,\d+|(?:arcsin|sin|cos|tan|ln|lg|log)(?![a-zäöü])|[A-Za-zÄÖÜäöüß]+\.?(?:[ -]+[A-Za-zÄÖÜäöüß]{2,}\.?)*|x̂|ν̄|./gsu) ?? [];
   for (const q of teile) {
-    if (/^\d+,\d+$/.test(q)) o += q.replace(',', '{,}'); else if (/^(arcsin|sin|cos|tan|ln|lg|log)$/.test(q)) o += '\\' + q + ' '; else if (q === 'x̂') o += '\\hat x ';
+    if (/^\d+,\d+$/.test(q)) o += q.replace(',', '{,}'); else if (/^(arcsin|sin|cos|tan|ln|lg|log)$/.test(q)) o += '\\' + q + ' '; else if (q === 'x̂') o += '\\hat x '; else if (q === 'ν̄') o += '\\bar\\nu ';
     else if (/^[A-Za-zÄÖÜäöüß]/.test(q)) o += kursiv ? q : `\\text{${q}}`; else if (GRIECH[q]) o += '\\' + GRIECH[q] + ' '; else if (q in FEST) o += FEST[q]; else if (TIEF.includes(q)) o += '_' + TIEF.indexOf(q); else if (HOCHZ.includes(q)) o += '^' + HOCHZ.indexOf(q);
     else if (q === ' ') o += '\\ '; else if (q === '-') o += '\\text{-}'; else o += q;
   }
@@ -28,7 +28,9 @@ const huelle = document.createElement('template'), tex = (t, gross) => { try { r
 const formelHtml = h => { huelle.innerHTML = h; return tex(`\\displaystyle ${texAus(huelle.content)}`) || h; }, zMerk = {}, zeichen = s => zMerk[s] ??= formelHtml(htmlZeichen(s)).replace('\\displaystyle', '');
 const klar = q => q.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 // Klammer davor und Satzzeichen danach bleiben an kurzen Formeln hängen
-const satz = t => t.split(/(\(?\$[^$]*\$[).,;:]*)/).map((q, i) => { if (!(i % 2)) return klar(q); const [, a, f, e] = q.match(/^(\(?)\$([^$]*)\$(.*)$/), h = a + (tex(f) || `<i>${klar(f)}</i>`) + e; return (a || e) && f.length < 34 ? `<span class="fest">${h}</span>` : h; }).join('');
+// Zahl und Einheit bleiben in einer Zeile
+const einheit = q => q.replace(/(\d) (?=(?:[kMGmµnpfc]?(?:m|s|g|N|J|W|V|A|Ω|Hz|eV|T|C|F|H|Sv|Pa|K|l)|min|h|bar|%|°C|u|AE|pc)(?![A-Za-zäöüß]))/g, '$1\u00a0');
+const satz = t => t.split(/(\(?\$[^$]*\$[).,;:]*)/).map((q, i) => { if (!(i % 2)) return einheit(klar(q)); const [, a, f, e] = q.match(/^(\(?)\$([^$]*)\$(.*)$/), h = a + (tex(f) || `<i>${klar(f)}</i>`) + e; return (a || e) && f.length < 34 ? `<span class="fest">${h}</span>` : h; }).join('');
 // Zu breite Gleichungen brechen vor einem Relationszeichen um, notfalls werden sie etwas kleiner gesetzt
 function passen() { for (const e of document.querySelectorAll('#herleitung [data-g]')) { e.style.fontSize = ''; if (e.dataset.um) { e.innerHTML = tex(e.dataset.g, 1) || klar(e.dataset.g); delete e.dataset.um; } if (e.scrollWidth <= e.clientWidth) continue; const h = tex('\\displaystyle ' + e.dataset.g); if (!h) continue; e.innerHTML = h; e.dataset.um = 1; if (e.scrollWidth > e.clientWidth) e.style.fontSize = Math.max(.8, e.clientWidth / e.scrollWidth - .01) + 'em'; } }
 let passenbald; addEventListener('resize', () => { clearTimeout(passenbald); passenbald = setTimeout(passen, 150); }); document.fonts?.ready.then(passen);
@@ -48,7 +50,7 @@ function palette(f) {
       : { dunkel: 0, auf: '#ffffff', bg, ink: '#111111', hi: '#ffffff', aufHi: '#111111', kante: '#111111', matt: m(.66), grau: m(.2), stahl: '#4a4a4a', erde: m(.08), rot: '#c4221a', blau: '#174a9e', gruen: '#17733f', gelb: '#d96f00', licht: '#ffe27a', schein: '#fff27a', wasser: '#8ec5ea', lo: '#174a9e', wm: bg, top: '#c4221a' }; })();
 }
 const PAPIER = [{ bg: '#ffffff', ink: '#111111', matt: '#595959', fein: '#fbe3d3', halb: '#f4c3a3', grob: '#e59a6b' }, { bg: '#161616', ink: '#f4f4f2', matt: '#b4b4b0', fein: '#2c211b', halb: '#47301f', grob: '#7a4a2a' }];
-function faerben() { const a = document.documentElement.dataset.theme; dunkel = !!(a ? a === 'dark' : nacht.matches); if (V) thema = palette(GEBIET[V.id]); neuZeichnen = true; if (V) legende(); for (const k of karten) k.frisch = false; malen(); }
+function faerben() { const a = document.documentElement.dataset.theme; dunkel = !!(a ? a === 'dark' : nacht.matches); if (V) thema = palette(GEBIET[V.id]); neuZeichnen = true; if (V) legende(); for (const k of karten) k.frisch = false; malen(); if (V) punktBild(); }
 nacht.addEventListener('change', () => faerben()); new MutationObserver(() => faerben()).observe(document.documentElement, { attributeFilter: ['data-theme'] });
 
 // ---------- Speicher ----------
@@ -56,9 +58,9 @@ let sp; const sichern = () => { clearTimeout(sp); sp = setTimeout(() => { try { 
 const grund = v => ({ ...Object.fromEntries(v.p.filter(p => !p.lies).map(p => [p.k, p.d])), ...(v.zusatz ? { zu: structuredClone(v.zusatz) } : {}) });
 
 // ---------- Leinwand ----------
-const cv = $('bild'), st = new Stift(cv.getContext('2d')), gc = $('graf'), gs = new Stift(gc.getContext('2d')), mass = { b: [0, 0], g: [0, 0] };
+const cv = $('bild'), st = new Stift(cv.getContext('2d')), gc = $('graf'), gs = new Stift(gc.getContext('2d')), mc = $('punkte'), ms = new Stift(mc.getContext('2d')), mass = { b: [0, 0], g: [0, 0], m: [0, 0] };
 function groesse(c, k) { const r = c.parentElement.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2), w = Math.round(r.width), h = Math.round(r.height); if (!w || !h) return; mass[k] = [w, h]; c.width = w * d; c.height = h * d; c.getContext('2d').setTransform(d, 0, 0, d, 0, 0); neuZeichnen = true; }
-const wacht = new ResizeObserver(() => { groesse(cv, 'b'); groesse(gc, 'g'); }); wacht.observe(cv.parentElement); wacht.observe(gc.parentElement);
+const wacht = new ResizeObserver(() => { groesse(cv, 'b'); groesse(gc, 'g'); groesse(mc, 'm'); if (V) punktBild(); }); for (const c of [cv, gc, mc]) wacht.observe(c.parentElement);
 Promise.all(['italic 19px KaTeX_Math', '19px KaTeX_Main', '400 14px Archivo', '600 14px Archivo'].map(f => document.fonts.load(f, 'Fxλ1'))).catch(() => {}).then(() => { neuZeichnen = true; for (const k of karten) k.frisch = false; malen(); });
 
 // ---------- Ablauf ----------
@@ -98,9 +100,10 @@ function klingen() {
 $('ton').onclick = () => { tonAn = !tonAn; if (tonAn) try { ac ??= new AudioContext(); ac.resume().catch(() => {}); if (!osz) { osz = ac.createOscillator(); laut = ac.createGain(); osz.type = 'triangle'; laut.gain.value = 0; osz.connect(laut).connect(ac.destination); osz.start(); } } catch { tonAn = false; } $('ton').setAttribute('aria-pressed', tonAn); $('ton').textContent = tonAn ? 'Ton aus' : 'Ton an'; };
 
 // ---------- Regler ----------
-const wert = p => p.lies ? p.lies(P) : P[p.k], runde = (p, v, fein) => { const st = !fein ? p.st : p.u || p.st < 1 ? p.st / 10 : 1; return +(Math.round((klemm(v, p.a, p.b) - p.a) / st) * st + p.a).toFixed(6); }; // getippte Werte dürfen feiner sein als die Reglerschritte
+const wert = p => p.lies ? p.lies(P) : P[p.k], runde = (p, v, fein) => { if (p.lg) return +klemm(v, p.a, p.b).toPrecision(fein ? 5 : 2); const st = !fein ? p.st : p.u || p.st < 1 ? p.st / 10 : 1; return +(Math.round((klemm(v, p.a, p.b) - p.a) / st) * st + p.a).toFixed(6); }; // getippte Werte dürfen feiner sein als die Reglerschritte
+const lgOrt = (p, v) => Math.log(v / p.a) / Math.log(p.b / p.a) * 300, lgWert = (p, q) => p.a * (p.b / p.a) ** (q / 300); // Regler über mehrere Zehnerpotenzen
 const zahl = (p, v) => { let d = stellen(p.st); while (d < 6 && Math.abs(+v.toFixed(d) - v) > 1e-7) d++; return z(v, d); };
-function reglerZeigen() { for (const p of V.p) { const u = ui[p.k], v = wert(p); if (p.tg) u.checked = !!v; else if (p.op) u.value = v; else { u.r.value = v; u.r.style.setProperty('--q', (v - p.a) / (p.b - p.a) * 100 + '%'); if (document.activeElement !== u.t) u.t.value = zahl(p, v); } } }
+function reglerZeigen() { for (const p of V.p) { const u = ui[p.k], v = wert(p); if (p.tg) u.checked = !!v; else if (p.op) u.value = v; else { if (p.lg) u.r.setAttribute('aria-valuetext', `${zahl(p, v)} ${p.u}`); u.r.value = p.lg ? lgOrt(p, v) : v; u.r.style.setProperty('--q', p.lg ? lgOrt(p, v) / 3 + '%' : (v - p.a) / (p.b - p.a) * 100 + '%'); if (document.activeElement !== u.t) u.t.value = zahl(p, v); } } }
 function setze(o, fertig, fein) {
   let neu = false; for (const [k, v] of Object.entries(o)) { const p = V.p.find(q => q.k === k), w = p.tg ? (v ? 1 : 0) : p.op ? +v : runde(p, v, fein); if (w === wert(p)) continue; if (p.setz) p.setz(P, w); else P[k] = w; if (p.neu || !(p.live ?? V.live)) neu = true; }
   if (neu) { vonVorn(s); if (V.einmal && !fertig) laeuft = false; } if (fertig && !ruhig.matches && !V.still && (neu || (V.einmal && !s.t))) laeuft = true;
@@ -111,8 +114,8 @@ function reglerBauen() {
     const id = `${V.id}-${p.k}`;
     if (p.tg) { ui[p.k] = el('input', { type: 'checkbox', id, on: { change: e => setze({ [p.k]: e.target.checked }, 1) } }); return el('label', { className: 'schalter', htmlFor: id }, ui[p.k], el('span', {}, p.n)); }
     if (p.op) { ui[p.k] = el('select', { id, on: { change: e => setze({ [p.k]: e.target.value }, 1) } }, ...p.op.map(([v, n]) => el('option', { value: v }, n))); return el('div', { className: 'wahl' }, el('label', { htmlFor: id }, p.n), ui[p.k]); }
-    const r = el('input', { type: 'range', id, min: p.a, max: p.b, step: p.st, on: { input: e => setze({ [p.k]: +e.target.value }), change: () => { if (V.einmal) setzeLos(); } } });
-    const t = el('input', { type: 'text', inputMode: 'decimal', id: id + '-zahl', autocomplete: 'off', 'aria-label': `${p.n}${p.u ? ' in ' + p.u : ''}`, on: { change: e => { const v = parseFloat(e.target.value.replace(/\s/g, '').replace('−', '-').replace(',', '.')); if (isFinite(v)) setze({ [p.k]: v }, 1, 1); e.target.value = zahl(p, wert(p)); }, keydown: e => { if (e.key === 'Enter') e.target.blur(); }, focus: e => e.target.select() } });
+    const r = el('input', { type: 'range', id, min: p.lg ? 0 : p.a, max: p.lg ? 300 : p.b, step: p.lg ? 1 : p.st, on: { input: e => setze({ [p.k]: p.lg ? lgWert(p, +e.target.value) : +e.target.value }), change: () => { if (V.einmal) setzeLos(); } } });
+    const t = el('input', { type: 'text', inputMode: 'decimal', id: id + '-zahl', autocomplete: 'off', 'aria-label': `${p.n}${p.u ? ' in ' + p.u : ''}`, on: { change: e => { let x = e.target.value.replace(/\s/g, '').replace('−', '-'); if (p.b >= 1000 && /^-?\d{1,3}(\.\d{3})+(,\d*)?$/.test(x)) x = x.replaceAll('.', ''); const v = parseFloat(x.replace(',', '.')); if (isFinite(v)) setze({ [p.k]: v }, 1, 1); e.target.value = zahl(p, wert(p)); }, keydown: e => { if (e.key === 'Enter') e.target.blur(); }, focus: e => e.target.select() } });
     ui[p.k] = { r, t }; const l = el('label', { htmlFor: id }, p.n); if (p.s) { const q = el('span', { className: 'sym' }); q.innerHTML = zeichen(p.s); l.append(' ', q); }
     return el('div', { className: 'zeile' }, l, el('span', { className: 'feld' }, t, el('span', {}, p.u)), r);
   }), n = zl.length > 5 ? 4 : 5; $('regler').replaceChildren(...zl.slice(0, n)); $('regler2').replaceChildren(...zl.slice(n)); $('mehrregler').hidden = zl.length <= n; $('mehrregler').open = false;
@@ -137,6 +140,18 @@ function grafWahl() {
   legende();
 }
 function legende() { const g = V.gr[gi], n = g.y ? g.y.map(y => y[0]) : g.bn ? [g.bn, 'Maxwell-Verteilung'] : (V.gr[gi].leg ?? []); $('legende').replaceChildren(...(n.length > 1 ? n.map((t, i) => { const q = el('span', {}); q.innerHTML = `<svg width="30" height="10" aria-hidden="true"><line x1="2" y1="5" x2="28" y2="5" stroke="${farbe(i)}" stroke-width="2.5" stroke-dasharray="${STRICH[i]}"/></svg>`; q.append(t); return q; }) : [])); }
+// Millimeterpapier mit Achsen: Die kräftigen Linien liegen auf den beschrifteten Werten
+function papier(g, w, h, T, xr, yr, oben, unten) {
+  if (yr[1] - yr[0] < 1e-9) yr[1] = yr[0] + 1; const sy = schritt(yr[1] - yr[0], Math.max(2, h / 60)); yr = [Math.floor(yr[0] / sy + 1e-6) * sy, Math.ceil(yr[1] / sy - 1e-6) * sy];
+  const dy = stellen(sy), c = g.c; c.font = `500 13px ${SANS}`; const lab = []; for (let v = yr[0]; v <= yr[1] + sy * .01; v += sy) lab.push(v); const L = Math.max(...lab.map(v => c.measureText(z(v, dy)).width)) + 16, R = w - 24, O = 36, U = h - 48, X = v => L + (v - xr[0]) / (xr[1] - xr[0]) * (R - L), Y = v => U - (v - yr[0]) / (yr[1] - yr[0]) * (U - O);
+  const sx = schritt(xr[1] - xr[0], Math.max(3, (R - L) / 85)), dx = stellen(sx), x0 = X(Math.ceil(xr[0] / sx - 1e-6) * sx), px = X(xr[0] + sx) - L, py = U - Y(yr[0] + sy);
+  const blatt = (a, p, l, senk, art) => { const n = p >= 62 ? 10 : p >= 30 ? 5 : 2, q = p / n; for (let i = Math.ceil(-a / q); a + i * q <= l; i++) { const k = ((i % n) + n) % n, t = Math.round(a + i * q) + .5; if ((!k ? 2 : n === 10 && k === 5 ? 1 : 0) !== art) continue; c.beginPath(); senk ? (c.moveTo(t, 0), c.lineTo(t, h)) : (c.moveTo(0, t), c.lineTo(w, t)); c.lineWidth = 1; c.strokeStyle = [T.fein, T.halb, T.grob][art]; c.stroke(); } };
+  for (const art of [0, 1, 2]) { blatt(x0, px, w, 1, art); blatt(U, py, h, 0, art); }
+  for (const v of lab) { g.linie(L - 4, Y(v), L + 4, Y(v), { w: 1.6 }); g.text(z(v, dy), L - 9, Y(v), { al: 'right', s: 14 }); }
+  for (let v = Math.ceil(xr[0] / sx - 1e-6) * sx; v <= xr[1] + sx * .001; v += sx) { const x = X(v); g.linie(x, U - 4, x, U + 4, { w: 1.6 }); g.text(z(v, dx), klemm(x, L, R - 8), U + 16, { s: 14 }); }
+  const null0 = yr[0] < 0 && yr[1] > 0 ? Y(0) : U; if (null0 !== U) g.linie(L, null0, R, null0, { w: 1.2 }); g.pfeil(L, U, R - L + 12, 0, { w: 2, k: 10 }); g.pfeil(L, U, 0, O - U - 12, { w: 2, k: 10 });
+  g.text(oben, L + 12, 13, { al: 'left', s: 15, b: 600 }); g.text(unten, R, h - 11, { al: 'right', s: 15, b: 600 }); return { L, R, O, U, X, Y };
+}
 function grafik() {
   const [w, h] = mass.g; if (!w) return; const G = V.gr[gi], T = PAPIER[+dunkel]; gs.neu(w, h, T); const g = gs, matt = T.matt;
   let xr, yr, reihen, m = null, balken = null, xn, xu;
@@ -145,16 +160,7 @@ function grafik() {
   } else {
     if (!kurveCache || G.immer) kurveCache = G.kurve(s, P); const k = kurveCache; xr = k.x; reihen = k.s; m = k.m; balken = k.balken; xn = G.xn; xu = G.xu; if (k.y) yr = [...k.y]; else { yr = [0, 0]; for (const r of reihen) for (const [, y] of r.p) if (isFinite(y)) { yr[0] = Math.min(yr[0], y); yr[1] = Math.max(yr[1], y); } if (balken) for (const b of balken) yr[1] = Math.max(yr[1], b[2]); }
   }
-  if (yr[1] - yr[0] < 1e-9) yr[1] = yr[0] + 1; const sy = schritt(yr[1] - yr[0], Math.max(2, h / 60)); yr = [Math.floor(yr[0] / sy + 1e-6) * sy, Math.ceil(yr[1] / sy - 1e-6) * sy];
-  const dy = stellen(sy), c = g.c; c.font = `500 13px ${SANS}`; const lab = []; for (let v = yr[0]; v <= yr[1] + sy * .01; v += sy) lab.push(v); const L = Math.max(...lab.map(v => c.measureText(z(v, dy)).width)) + 16, R = w - 24, O = 36, U = h - 48, X = v => L + (v - xr[0]) / (xr[1] - xr[0]) * (R - L), Y = v => U - (v - yr[0]) / (yr[1] - yr[0]) * (U - O);
-  const sx = schritt(xr[1] - xr[0], Math.max(3, (R - L) / 85)), dx = stellen(sx), x0 = X(Math.ceil(xr[0] / sx - 1e-6) * sx), px = X(xr[0] + sx) - L, py = U - Y(yr[0] + sy);
-  // Millimeterpapier: Die kräftigen Linien liegen auf den beschrifteten Werten
-  const blatt = (a, p, l, senk) => { const n = p >= 62 ? 10 : p >= 30 ? 5 : 2, q = p / n; for (let i = Math.ceil(-a / q); a + i * q <= l; i++) { const k = ((i % n) + n) % n, t = Math.round(a + i * q) + .5; c.beginPath(); senk ? (c.moveTo(t, 0), c.lineTo(t, h)) : (c.moveTo(0, t), c.lineTo(w, t)); c.lineWidth = 1; c.strokeStyle = !k ? T.grob : n === 10 && k === 5 ? T.halb : T.fein; c.stroke(); } };
-  for (const nur of [T.fein, T.halb, T.grob]) { const alt = [T.fein, T.halb, T.grob]; const n = q => q === nur ? q : 'transparent'; [T.fein, T.halb, T.grob] = alt.map(n); blatt(x0, px, w, 1); blatt(U, py, h, 0); [T.fein, T.halb, T.grob] = alt; }
-  for (const v of lab) { g.linie(L - 4, Y(v), L + 4, Y(v), { w: 1.6 }); g.text(z(v, dy), L - 9, Y(v), { al: 'right', s: 14 }); }
-  for (let v = Math.ceil(xr[0] / sx - 1e-6) * sx; v <= xr[1] + sx * .001; v += sx) { const x = X(v); g.linie(x, U - 4, x, U + 4, { w: 1.6 }); g.text(z(v, dx), klemm(x, L, R - 8), U + 16, { s: 14 }); }
-  const null0 = yr[0] < 0 && yr[1] > 0 ? Y(0) : U; if (null0 !== U) g.linie(L, null0, R, null0, { w: 1.2 }); g.pfeil(L, U, R - L + 12, 0, { w: 2, k: 10 }); g.pfeil(L, U, 0, O - U - 12, { w: 2, k: 10 });
-  const einzel = reihen.length === 1 && !balken && reihen[0].n && (G.u ?? '').length < 9 ? reihen[0].n + (G.u ? ' in ' + G.u : '') : G.u; g.text(einzel, L + 12, 13, { al: 'left', s: 15, b: 600 }); g.text(`${xn}${xu ? ' in ' + xu : ''}`, R, h - 11, { al: 'right', s: 15, b: 600 });
+  const einzel = reihen.length === 1 && !balken && reihen[0].n && (G.u ?? '').length < 9 ? reihen[0].n + (G.u ? ' in ' + G.u : '') : G.u, { L, R, O, U, X, Y } = papier(gs, w, h, T, xr, yr, einzel, `${xn}${xu ? ' in ' + xu : ''}`), c = g.c;
   c.save(); c.beginPath(); c.rect(L - 1, O - 4, R - L + 6, U - O + 8); c.clip();
   if (balken) for (const [a, b, v] of balken) if (v) { c.beginPath(); c.rect(X(a) + .5, Y(v), Math.max(1, X(b) - X(a) - 1), U - Y(v)); g.flaeche(farbe(0), .75); }
   reihen.forEach((r, j) => { const i = r.k ?? j; g.pfad(r.p.map(([x, y]) => [X(x), Y(y)]), { c: farbe(i), w: 2.5, dash: STRICH[i] }); }); c.restore();
@@ -178,9 +184,25 @@ cv.addEventListener('touchstart', e => { if (trifft(...ort(e.touches[0]))) e.pre
 
 // ---------- Messreihe ----------
 function tabelle() {
-  const M = lager.M[V.id] ?? [], sp = [...new Set(M.flatMap(m => m.map(q => q[0])))], T = $('tabelle'); $('t-mess').hidden = !M.length; T.replaceChildren(); if (!M.length) return;
-  T.append(el('thead', {}, el('tr', {}, el('th', { className: 'name', scope: 'col' }, 'Nr.'), ...sp.map(n => el('th', { scope: 'col' }, n)))), el('tbody', {}, ...M.map((m, i) => { const o = Object.fromEntries(m.map(q => [q[0], q[1]])); return el('tr', {}, el('td', { className: 'name' }, String(i + 1)), ...sp.map(n => el('td', {}, o[n] == null ? '–' : z(o[n])))); })));
+  const M = lager.M[V.id] ?? [], sp = spalten(M), T = $('tabelle'); $('t-mess').hidden = !M.length; T.replaceChildren(); if (!M.length) return;
+  T.append(el('thead', {}, el('tr', {}, el('th', { className: 'name', scope: 'col' }, 'Nr.'), ...sp.map(n => el('th', { scope: 'col' }, n)))), el('tbody', {}, ...M.map((m, i) => { const o = Object.fromEntries(m.map(q => [q[0], q[1]])); return el('tr', {}, el('td', { className: 'name' }, String(i + 1)), ...sp.map(n => el('td', {}, o[n] == null ? '–' : z(o[n])))); }))); punkteWaehlen();
 }
+// Messpunkte: Zur Wahl stehen nur Größen, die sich in der Messreihe wirklich ändern
+const spalten = M => [...new Set(M.flatMap(m => m.map(q => q[0])))], werteVon = (M, n) => M.map(m => m.find(q => q[0] === n)?.[1]);
+function punkteWaehlen() {
+  const M = lager.M[V.id] ?? [], sp = spalten(M).filter(n => new Set(werteVon(M, n).filter(v => typeof v === 'number' && isFinite(v))).size > 1), fest = new Set(V.p.map(p => p.n + (p.u ? ` (${p.u})` : ''))), x = $('achse-x'), y = $('achse-y'), ax = x.value, ay = y.value;
+  $('t-punkte').hidden = sp.length < 2; if (sp.length < 2) return; for (const q of [x, y]) q.replaceChildren(...sp.map(n => el('option', { value: n }, n)));
+  x.value = sp.includes(ax) ? ax : sp.find(n => fest.has(n)) ?? sp[0]; y.value = sp.includes(ay) && ay !== x.value ? ay : sp.find(n => n !== x.value && !fest.has(n) && !n.startsWith('Zeit (')) ?? sp.find(n => n !== x.value); groesse(mc, 'm'); punktBild();
+}
+function punktBild() {
+  const [w, h] = mass.m; if (!w || $('t-punkte').hidden || $('t-mess').hidden) return; const M = lager.M[V.id] ?? [], nx = $('achse-x').value, ny = $('achse-y').value, X0 = werteVon(M, nx), Y0 = werteVon(M, ny), p = X0.map((x, i) => [x, Y0[i]]).filter(q => q.every(v => typeof v === 'number' && isFinite(v))); if (p.length < 2) return;
+  const T = PAPIER[+dunkel], n = p.length, sum = f => p.reduce((a, q) => a + f(q), 0), mx = sum(q => q[0]) / n, my = sum(q => q[1]) / n, null1 = $('ursprung').checked, qx = null1 ? sum(q => q[0] ** 2) : sum(q => (q[0] - mx) ** 2), m = qx ? (null1 ? sum(q => q[0] * q[1]) : sum(q => (q[0] - mx) * (q[1] - my))) / qx : NaN, t = null1 ? 0 : my - m * mx, sp = l => { const a = Math.min(0, ...l), b = Math.max(0, ...l), r = (b - a) * .06; return [a && a - r, b && b + r]; };
+  ms.neu(w, h, T); const { L, R, O, U, X, Y } = papier(ms, w, h, T, sp(p.map(q => q[0])), sp(p.map(q => q[1])), ny, nx), c = ms.c;
+  if (isFinite(m)) { const a = (L - X(0)) / (X(1) - X(0)), b = (R - X(0)) / (X(1) - X(0)); c.save(); c.beginPath(); c.rect(L, O, R - L, U - O); c.clip(); ms.linie(L, Y(m * a + t), R, Y(m * b + t), { c: farbe(0), w: 2.2 }); c.restore(); }
+  for (const [x, y] of p) { ms.linie(X(x) - 5, Y(y) - 5, X(x) + 5, Y(y) + 5, { w: 2.2 }); ms.linie(X(x) - 5, Y(y) + 5, X(x) + 5, Y(y) - 5, { w: 2.2 }); }
+  $('gerade').textContent = isFinite(m) ? `Ausgleichsgerade: Steigung ${z(m)}${null1 ? '' : `, Achsenabschnitt ${z(Math.abs(t) < 1e-9 * Math.abs(my) ? 0 : t)}`}` : '';
+}
+for (const i of ['achse-x', 'achse-y', 'ursprung']) $(i).onchange = punktBild;
 $('notiz').onclick = () => {
   const m = []; if (!V.still && z(1) && !(V.tf && V.tf(1) === '')) m.push([`Zeit (${V.tu ?? 's'})`, s.t]);
   for (const p of V.p) { if (p.tg) continue; const v = wert(p); m.push([p.n + (p.u ? ` (${p.u})` : ''), p.op ? p.op.find(o => o[0] === v)?.[1] : v]); }
@@ -200,42 +222,43 @@ let karten = []; const sicht = new IntersectionObserver(l => { for (const e of l
 const ratenwert = (v, s, P) => typeof v.rate === 'function' ? v.rate(s, P) : v.rate ?? s.rate ?? 1;
 function vorbereiten(k) { const v = k.v; k.P = grund(v); k.s = { t: 0 }; v.init(k.s, k.P, null); k.s.t ||= 0; if (!v.still || v.lebt) { const n = Math.round((v.vor ?? 1.8) / .025); for (let i = 0; i < n && !k.s.done; i++) v.step(k.s, k.P, .025 * ratenwert(v, k.s, k.P)); } }
 function karteMalen(k) {
-  const c = k.c, w = k.leit ? c.clientWidth || 640 : 320, h = w * .625, d = k.leit ? Math.min(devicePixelRatio || 1, 2) : 2, W = Math.round(w * d); if (c.width !== W) { c.width = W; c.height = Math.round(h * d); k.g = new Stift(c.getContext('2d')); }
-  const g = k.g; g.c.setTransform(d, 0, 0, d, 0, 0); g.stumm = w < 460; g.neu(w, h, palette(k.f), [640, 400]); k.v.draw(g, k.s, k.P); g.fertig(); k.frisch = true; c.dataset.fertig = 1;
+  const c = k.c, w = 320, h = 200, d = 2, W = Math.round(w * d); if (c.width !== W) { c.width = W; c.height = Math.round(h * d); k.g = new Stift(c.getContext('2d')); }
+  const g = k.g; g.c.setTransform(d, 0, 0, d, 0, 0); g.stumm = true; g.neu(w, h, palette(k.f), [640, 400]); k.v.draw(g, k.s, k.P); g.fertig(); k.frisch = true; c.dataset.fertig = 1;
 }
 let malt = 0; function malen() { if (malt) return; const nah = karten.find(k => k.da && !k.frisch), k = nah ?? karten.find(k => !k.frisch); if (!k) return; malt = setTimeout(() => { malt = 0; if (k.c.isConnected) { if (!k.s) vorbereiten(k); karteMalen(k); } else k.frisch = true; malen(); }, nah ? 0 : 60); }
-// Es laufen die erste Zeichnung jeder sichtbaren Tafel und die unter dem Zeiger
+// Es laufen die erste Zeichnung jedes sichtbaren Lernbereichs und die unter dem Zeiger
 let lebend = null; function lebt(k, dt) {
   if (!k.s || k.v.still && !k.v.lebt) return; if (k.s.done) { k.ruhe = (k.ruhe ?? 0) + dt; if (k.ruhe > 1.2) { k.ruhe = 0; const a = k.s; k.s = { t: 0 }; k.v.init(k.s, k.P, a); k.s.t ||= 0; } else return; } else k.v.step(k.s, k.P, dt * ratenwert(k.v, k.s, k.P)); karteMalen(k);
 }
 const beleben = dt => { if (ruhig.matches) return; for (const k of karten) if (k === lebend || k.leit && k.offen) lebt(k, dt); };
 const buehnen = new IntersectionObserver(l => { for (const e of l) { const k = karten.find(k => k.c === e.target); if (k) k.offen = e.isIntersecting; } }, { threshold: .35 });
 function karte(id, zusatz, f, leit) {
-  const v = VERSUCHE.find(v => v.id === id), c = el('canvas', { 'aria-hidden': 'true' }), k = { v, c, f: f ?? GEBIET[id], leit }; karten.push(k); sicht.observe(c); if (leit) buehnen.observe(c);
+  const v = VERSUCHE.find(v => v.id === id), c = el('canvas', { 'aria-hidden': 'true', className: 'f-' + (f ?? GEBIET[id]) }), k = { v, c, f: f ?? GEBIET[id], leit }; karten.push(k); sicht.observe(c); if (leit) buehnen.observe(c);
   const an = () => { lebend = k; }, aus = () => { if (lebend === k) lebend = null; };
-  return el('a', { className: 'karte' + (leit ? ' leit' : ''), href: '#' + id, on: { pointerenter: an, pointerleave: aus, focus: an, blur: aus } }, c, el('b', {}, v.n.replace(/beugungsröhre|datierung|übertragung/, '\u00ad$&')), ...(zusatz ? [el('small', {}, zusatz)] : []));
+  return el('a', { className: 'karte', href: '#' + id, on: { pointerenter: an, pointerleave: aus, focus: an, blur: aus } }, c, el('b', {}, v.n.replace(/beugungsröhre|datierung|übertragung/, '\u00ad$&')), ...(zusatz ? [el('small', {}, zusatz)] : []));
 }
 const leeren = () => { for (const k of karten) { sicht.unobserve(k.c); buehnen.unobserve(k.c); } karten = []; lebend = null; };
 
 // ---------- Übersicht ----------
-const liste = b => b.v.split(' ').map(t => { const id = t.replace(/[*+]$/, ''); return { id, ea: t.endsWith('*') }; }).filter(q => VERSUCHE.some(v => v.id === q.id));
+const liste = b => b.v.split(' ').map(t => { const id = t.replace(/\*$/, ''); return { id, ea: t.endsWith('*') }; }).filter(q => VERSUCHE.some(v => v.id === q.id));
 // Farbe eines Lernbereichs: das Teilgebiet, aus dem die meisten Animationen kommen
 const tafelfarbe = l => { const n = {}; for (const q of l) n[GEBIET[q.id]] = (n[GEBIET[q.id]] ?? 0) + 1; return Object.keys(n).sort((a, b) => n[b] - n[a])[0]; };
-const zahlwort = n => n === 1 ? '1 Animation' : `${n} Animationen`;
+const zahlwort = n => n === 1 ? '1 Animation' : `${n} Animationen`, gleiten = () => ({ behavior: ruhig.matches ? 'auto' : 'smooth' });
+// Ein Unterrichtsthema: Name über seinen Tafeln, so breit wie die Zahl der Tafeln
+const thema1 = (n, k) => el('section', { className: 'thema n' + Math.min(k.length, 5) }, el('h3', {}, n), el('div', { className: 'karten' }, ...k));
 $('klassen').append(el('span', {}, 'Klasse'), ...LEHRPLAN.map(k => el('a', { href: '#klasse-' + k.k, 'aria-label': 'Klasse ' + k.k }, String(k.k))));
 function kopf() { for (const a of $('klassen').querySelectorAll('a')) a.hash === '#klasse-' + lager.kl ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'); }
 function uebersicht(kl) {
   V = null; laeuft = false; if (kl) lager.kl = kl; lager.id = ''; leeren(); kopf(); $('versuch').hidden = true; $('uebersicht').hidden = false; document.body.classList.add('ueb'); const such = $('suche').value.trim().toLowerCase();
   if (such) {
     const w = such.split(/\s+/), t = VERSUCHE.filter(v => { const wo = LEHRPLAN.flatMap(k => k.lb.filter(b => liste(b).some(q => q.id === v.id)).map(b => b.n + ' ' + b.t)).join(' '), a = (v.n + ' ' + (v.alt ?? '') + ' ' + v.q + ' ' + THEORIE[v.id].u.replace(/\$/g, '') + ' ' + v.p.map(p => p.n).join(' ') + ' ' + wo).toLowerCase(); return w.every(x => a.includes(x)); }).sort((a, b) => b.n.toLowerCase().includes(such) - a.n.toLowerCase().includes(such));
-    $('kopfzeile').className = ''; $('klassentitel').textContent = `Suche nach „${$('suche').value.trim()}“`; $('klassentext').textContent = t.length ? zahlwort(t.length) + ' aus allen Klassen' : 'Nichts gefunden. Versuche ein kürzeres Wort, zum Beispiel „Strom“ oder „Welle“.';
-    // Treffer nach Teilgebiet auf Tafeln in dessen Farbe
-    $('bereiche').replaceChildren(...Object.keys(FELD).map(f => [f, t.filter(v => GEBIET[v.id] === f)]).filter(q => q[1].length).sort((a, b) => t.indexOf(a[1][0]) - t.indexOf(b[1][0])).map(([f, l]) => el('section', { className: `bereich grund f-${f}` }, el('div', { className: 'karten' }, ...l.map(v => karte(v.id, 'Klasse ' + LEHRPLAN.filter(k => k.lb.some(b => liste(b).some(q => q.id === v.id))).map(k => k.k).join(', '), f))))));
+    document.title = 'Suche im Physiklabor'; $('sprung').hidden = true; $('kopfzeile').className = ''; $('klassentitel').textContent = `Suche nach „${$('suche').value.trim()}“`; $('klassentext').textContent = t.length ? zahlwort(t.length) + ' aus allen Klassen' : 'Nichts gefunden. Versuche ein kürzeres Wort, zum Beispiel „Strom“ oder „Welle“.';
+    $('bereiche').replaceChildren(el('div', { className: 'themen treffer' }, ...Object.keys(FELD).map(f => [f, t.filter(v => GEBIET[v.id] === f)]).filter(q => q[1].length).sort((a, b) => t.indexOf(a[1][0]) - t.indexOf(b[1][0])).map(([f, l]) => thema1(GEBIETE[f], l.map(v => karte(v.id, 'Klasse ' + LEHRPLAN.filter(k => k.lb.some(b => liste(b).some(q => q.id === v.id))).map(k => k.k).join(', ')))))));
   } else {
-    const k = LEHRPLAN.find(k => k.k === lager.kl); $('kopfzeile').className = 'nurton'; $('klassentitel').textContent = 'Klasse ' + k.k; $('klassentext').textContent = '';
-    $('bereiche').replaceChildren(...k.lb.map(b => {
-      const l = liste(b), n = l.length, f = tafelfarbe(l), leit = [3, 5, 6].includes(n), k = el('div', { className: 'karten' + (n % 2 ? ' ungerade' : '') }, ...l.map((q, i) => karte(q.id, q.ea ? 'nur erhöhtes Anforderungsniveau' : '', f, leit && !i || n === 2)));
-      k.style.setProperty('--n', { 2: 4, 3: 3, 6: 3 }[n] ?? 4); return el('section', { className: `bereich grund f-${f}` }, el('h2', {}, b.nr + ' ' + b.n), k); }));
+    const k = LEHRPLAN.find(k => k.k === lager.kl); document.title = `Physik Klasse ${k.k}, Physiklabor`; $('kopfzeile').className = 'nurton'; $('klassentitel').textContent = 'Klasse ' + k.k; $('klassentext').textContent = '';
+    $('sprung').hidden = false; $('sprung').replaceChildren(...k.lb.map(b => el('a', { href: `#klasse-${k.k}/${b.nr}`, className: 'f-' + tafelfarbe(liste(b)) }, b.kurz ?? b.n)));
+    $('bereiche').replaceChildren(...k.lb.map(b => el('section', { className: 'bereich', id: 'lb-' + b.nr }, el('div', { className: `band grund f-${tafelfarbe(liste(b))}` }, el('h2', {}, b.nr + ' ' + b.n)),
+      el('div', { className: 'themen' }, ...b.th.map(([n, v], j) => thema1(n, liste({ v }).map((q, i) => karte(q.id, q.ea ? 'nur erhöhtes Anforderungsniveau' : '', null, !i && !j))))))));
   }
   sichern();
 }
@@ -247,15 +270,30 @@ function waehle(id) {
   const hat = k => k.lb.find(b => liste(b).some(q => q.id === id)), kl = LEHRPLAN.find(k => k.k === lager.kl && hat(k)) ?? LEHRPLAN.find(hat), lb = kl && (kl.lb.find(b => b.nr === lager.nr && liste(b).some(q => q.id === id)) ?? hat(kl)); if (kl) { lager.kl = kl.k; lager.nr = lb.nr; } kopf();
   const g = grund(V); P = lager.P[V.id] = { ...g, ...lager.P[V.id] }; for (const k of Object.keys(P)) if (!(k in g)) delete P[k]; gi = 0; griff = null; zeiger = null; wKey = '';
   vonVorn(null); laeuft = !V.still && !ruhig.matches; $('titel').textContent = V.n; $('zieh').textContent = V.zieh ?? ''; $('modell').innerHTML = satz(V.m ?? ''); cv.setAttribute('aria-label', `Animation ${V.n}: ${THEORIE[id].u.replace(/\$/g, '')}`);
-  $('zurueckzu').textContent = kl ? `Klasse ${kl.k}, ${lb.n}` : 'Übersicht'; $('zurueckzu').href = '#klasse-' + lager.kl;
+  document.title = V.n + ', Physiklabor'; $('frage').textContent = V.q; $('zurueckzu').textContent = kl ? `Klasse ${kl.k}, ${lb.kurz ?? lb.n}` : 'Übersicht'; $('zurueckzu').href = '#klasse-' + lager.kl + (lb ? '/' + lb.nr : '');
   $('lauf').hidden = !!V.still; $('ton').hidden = !(V.ton || V.klang); reglerBauen(); grafWahl(); tabelle(); knopf(); auswertung(); groesse(cv, 'b');
-  $('tipps').replaceChildren(...V.tips.map(([t, o]) => el('button', { type: 'button', on: { click: () => { const alt = s; Object.assign(P, grund(V), structuredClone(o)); vonVorn(alt); laeuft = !V.still; reglerZeigen(); knopf(); sichern(); const r = cv.getBoundingClientRect(); if (r.bottom < 200 || r.top < -80) $('titel').scrollIntoView({ behavior: ruhig.matches ? 'auto' : 'smooth' }); } } }, t)));
+  $('tipps').replaceChildren(...V.tips.map(([t, o]) => el('button', { type: 'button', on: { click: () => stelle(o) } }, t)));
+  const u = UNTERRICHT[id]; $('merke').className = 'merke grund f-' + GEBIET[id]; $('merksatz').innerHTML = satz(u.merk.replace(/\\frac/g, '\\dfrac')); $('aufgaben').replaceChildren(...u.a.map(([a, l, o, wo]) => { const p = el('p'), d = el('p'); p.innerHTML = satz(a); d.innerHTML = satz(l); return el('li', {}, p, el('details', {}, el('summary', {}, 'Lösung'), d), ...(o ? [el('button', { type: 'button', on: { click: () => { stelle(o); if (wo) zeigeWert(wo); } } }, 'In der Animation nachprüfen')] : [])); }));
   $('formeln').innerHTML = V.f.map(([a, b]) => `<div><dt>${a}</dt><dd>${formelHtml(b)}</dd></div>`).join(''); $('kernformeln').hidden = !V.f.length; $('grenzen').hidden = !V.m; $('herleitung').innerHTML = THEORIE[id].s.map(([t, g]) => `<p>${satz(t)}</p>` + (g ? `<div class="gl"><div>${absatz(g).map(q => `<div data-g="${klar(q).replace(/"/g, '&quot;')}">${tex(q, 1) || klar(q)}</div>`).join('')}</div></div>` : '')).join('');
-  const nb = lb ? liste(lb).filter(q => q.id !== id) : []; $('weiter').hidden = !nb.length; $('weitertitel').textContent = lb ? 'Mehr zu ' + (lb.ntg ? 'diesem Profilbereich' : '„' + lb.n + '“') : ''; $('nachbarn').replaceChildren(...nb.map(q => el('a', { href: '#' + q.id }, VERSUCHE.find(v => v.id === q.id).n))); passen(); sichern();
+  // Weiter geht es in der Reihenfolge des Lehrplans, am Ende eines Lernbereichs von vorn
+  const alle = lb ? [...new Map(liste(lb).map(q => [q.id, q])).values()] : [], i = alle.findIndex(q => q.id === id), nb = [...alle.slice(i + 1), ...alle.slice(0, i)], danach = kl ? kl.lb.flatMap(b => b === lb ? alle : liste(b)) : [], n = danach[danach.findIndex(q => q.id === id) + 1];
+  $('weiter').hidden = !nb.length; $('weitertitel').textContent = lb ? 'Weiter in ' + (lb.ntg ? 'diesem Profilbereich' : '„' + (lb.kurz ?? lb.n) + '“') : ''; $('nachbarn').replaceChildren(...nb.slice(0, 4).map(q => karte(q.id))); $('naechste').hidden = !n; if (n) { $('naechste').href = '#' + n.id; $('naechste').textContent = 'Nächste: ' + VERSUCHE.find(v => v.id === n.id).n; } passen(); sichern();
 }
+// Vorgegebene Einstellungen übernehmen, alles andere auf den Grundwert
+function stelle(o) { const alt = s; Object.keys(P).forEach(k => delete P[k]); Object.assign(P, grund(V), structuredClone(o)); vonVorn(alt); laeuft = !V.still; reglerZeigen(); knopf(); sichern(); const r = cv.getBoundingClientRect(); if (r.bottom < 200 || r.top < -80) $('titel').scrollIntoView(gleiten()); }
+let wertUhr; function zeigeWert(n) { werte(); clearTimeout(wertUhr); for (const d of document.querySelectorAll('#ablesen dl>div')) { const an = d.querySelector('dt').textContent.startsWith(n); d.classList.toggle('gesucht', an); if (an && d.closest('details')) d.closest('details').open = true; } wertUhr = setTimeout(() => document.querySelectorAll('.gesucht').forEach(d => d.classList.remove('gesucht')), 9000); }
+// Adressen: #klasse-8, #klasse-8/3.1 (Lernbereich), #pendel, #pendel?L=2&a=10 (mit Einstellungen)
 function weg() {
-  const h = location.hash.slice(1), k = /^klasse-(\d+)$/.exec(h); if (VERSUCHE.some(v => v.id === h)) { if (V?.id !== h) { waehle(h); scrollTo(0, 0); } return true; }
-  if (k && LEHRPLAN.some(q => q.k === +k[1])) { $('suche').value = ''; uebersicht(+k[1]); scrollTo(0, 0); return true; } if (h === 'start') { uebersicht(); scrollTo(0, 0); return true; } return false;
+  const [h, q] = decodeURIComponent(location.hash.slice(1)).split('?'), k = /^klasse-(\d+)(?:\/([\d.]+))?$/.exec(h);
+  if (VERSUCHE.some(v => v.id === h)) {
+    if (V?.id !== h) { waehle(h); scrollTo(0, 0); }
+    if (q) { const o = {}; for (const [k, w] of new URLSearchParams(q)) { const p = V.p.find(p => p.k === k), v = +w; if (p && isFinite(v) && (!p.op || p.op.some(x => +x[0] === v))) o[k] = v; } Object.keys(P).forEach(k => delete P[k]); Object.assign(P, grund(V)); setze(o, 1, 1); vonVorn(s); history.replaceState(null, '', '#' + h); }
+    return true;
+  }
+  if (k && LEHRPLAN.some(q => q.k === +k[1])) {
+    const da = !V && !$('uebersicht').hidden && $('bereiche').children.length && lager.kl === +k[1] && !$('suche').value; if (!da) { $('suche').value = ''; uebersicht(+k[1]); } const z = k[2] && $('lb-' + k[2]); z ? z.scrollIntoView(da ? gleiten() : {}) : scrollTo(0, 0); return true;
+  }
+  if (h === 'start') { uebersicht(); scrollTo(0, 0); return true; } return false;
 }
 addEventListener('hashchange', weg);
 
@@ -265,6 +303,23 @@ $('einzel').onclick = () => { laeuft = false; if (s.done) vonVorn(s); schrittVor
 $('grund').onclick = () => { const alt = s; Object.keys(P).forEach(k => delete P[k]); Object.assign(P, grund(V)); vonVorn(alt); laeuft = !V.still && !V.einmal && !ruhig.matches; reglerZeigen(); knopf(); sichern(); };
 $('tempo').onchange = e => { tempo = +e.target.value; };
 addEventListener('keydown', e => { if (e.code === 'Space' && !e.target.closest('input,button,select,a,summary') && V && !V.still) { e.preventDefault(); $('start').click(); } });
+
+// ---------- Für den Unterricht: Vollbild, Link, Arbeitsblatt ----------
+$('vollbild').hidden = !document.fullscreenEnabled;
+$('vollbild').onclick = () => document.fullscreenElement ? document.exitFullscreen() : $('tafelgrund').requestFullscreen().catch(() => melden($('vollbild'), 'Hier nicht möglich'));
+document.addEventListener('fullscreenchange', () => { $('vollbild').textContent = document.fullscreenElement ? 'Vollbild beenden' : 'Vollbild'; });
+const adresse = mit => { const g = grund(V), o = mit ? V.p.filter(p => p.lies || P[p.k] !== g[p.k]).map(p => `${p.k}=${+wert(p).toPrecision(8)}`) : []; return location.href.split('#')[0] + '#' + V.id + (o.length ? '?' + o.join('&') : ''); };
+$('link').onclick = async () => { const a = adresse(1); try { await navigator.clipboard.writeText(a); melden($('link'), 'Link kopiert'); } catch { prompt('Link zu dieser Animation', a); } };
+// Das Arbeitsblatt zeigt das Bild so, wie es gerade steht, auf weißem Grund. Lichtbilder bleiben dunkel, sonst sieht man die Strahlen nicht.
+$('druck').onclick = async () => {
+  const c = el('canvas', { width: 1600, height: 1000 }), g = new Stift(c.getContext('2d')), f = GEBIET[V.id], nachts = dunkel, u = UNTERRICHT[V.id]; g.c.setTransform(2.5, 0, 0, 2.5, 0, 0); dunkel = false; const T = f === 'optik' ? palette(f) : { ...palette(f), bg: '#ffffff', wm: '#ffffff' }; dunkel = nachts;
+  g.neu(640, 400, T, [640, 400]); V.draw(g, s, P); g.fertig(); neuZeichnen = true; const b = el('img', { src: c.toDataURL(), alt: '' }), html = (t, k) => { const e = el(t); e.innerHTML = satz(k); return e; };
+  const ein = V.p.filter(p => !p.tg).map(p => { const v = wert(p); return `${p.n}: ${p.op ? p.op.find(o => +o[0] === +v)?.[1] : zahl(p, v) + (p.u ? ' ' + p.u : '')}`; });
+  $('blatt').replaceChildren(el('p', { className: 'namen' }, el('span', {}, 'Name'), el('span', {}, 'Klasse'), el('span', {}, 'Datum')), el('h1', {}, V.n), el('p', {}, V.q), b, el('p', { className: 'klein' }, ein.join('; ')),
+    el('ol', {}, ...u.a.map(q => { const l = el('li', {}, html('p', q[0])); l.append(...[1, 2, 3, 4].map(() => el('hr'))); return l; })), el('div', { className: 'merkfeld' }, el('b', {}, 'Merke'), ...[1, 2, 3].map(() => el('hr'))), el('p', { className: 'klein' }, 'Animation zum Nachprüfen: ' + adresse()));
+  $('blatt').hidden = false; await b.decode().catch(() => {}); print();
+};
+addEventListener('afterprint', () => { $('blatt').hidden = true; });
 
 function anfang(d) {
   let q = null; try { q = d?.P ? d : JSON.parse(localStorage.getItem(SCHLUESSEL)); } catch {} if (q?.P) lager = { id: q.id, kl: LEHRPLAN.some(k => k.k === q.kl) ? q.kl : 7, nr: q.nr, P: q.P, M: q.M ?? {} };

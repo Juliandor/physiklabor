@@ -8,7 +8,7 @@
 <link rel="icon" href="symbol.svg" type="image/svg+xml">
 <link rel="stylesheet" href="schrift/archivo.css">
 <link rel="stylesheet" href="katex/katex.min.css">
-<link rel="stylesheet" href="labor.css">
+<link rel="stylesheet" href="labor.css?v=a4ed6ad2">
 </head>
 <body>
 <header class="oben">
@@ -18,13 +18,15 @@
 </header>
 <main id="uebersicht">
   <div id="kopfzeile"><h1 id="klassentitel"></h1><p id="klassentext"></p></div>
+  <nav id="sprung" aria-label="Lernbereiche"></nav>
   <div id="bereiche"></div>
   <p class="quelle">Die Lernbereiche folgen dem <a href="https://www.lehrplanplus.bayern.de/schulart/gymnasium/fach/physik">LehrplanPLUS für das Gymnasium in Bayern</a>. Das ist kein Angebot des Kultusministeriums.</p>
 </main>
 <main id="versuch" hidden>
   <div id="tafelgrund" class="grund">
-    <a href="#start" id="zurueckzu"></a>
+    <div class="pfad"><a href="#start" id="zurueckzu"></a><a href="#start" id="naechste"></a></div>
     <h1 id="titel"></h1>
+    <p id="frage"></p>
     <div class="arbeit">
       <section class="buehne" aria-label="Animation">
         <div class="bild"><canvas id="bild" role="img"></canvas></div>
@@ -37,6 +39,7 @@
           <output id="zeit"></output>
         </div>
         <p id="zieh"></p>
+        <div class="werkzeug"><button id="vollbild" type="button">Vollbild</button><button id="link" type="button" title="Der Link enthält die Einstellungen">Link kopieren</button><button id="druck" type="button">Arbeitsblatt drucken</button></div>
       </section>
       <aside>
         <section><div class="kopf"><h2>Einstellen</h2><button id="grund" type="button">Zurücksetzen</button></div><div id="regler"></div><details id="mehrregler"><summary>Weitere Einstellungen</summary><div id="regler2"></div></details><div id="knoepfe"></div></section>
@@ -52,7 +55,16 @@
     <section id="t-mess" hidden>
       <h2>Messreihe</h2>
       <div class="scroll"><table id="tabelle"></table></div>
+      <div id="t-punkte" hidden>
+        <div class="achsen"><label for="achse-x">Waagrecht <select id="achse-x"></select></label><label for="achse-y">Senkrecht <select id="achse-y"></select></label><label class="schalter" for="ursprung"><input type="checkbox" id="ursprung"><span>Gerade durch den Ursprung</span></label></div>
+        <div class="grafbild"><canvas id="punkte" role="img" aria-label="Messpunkte mit Ausgleichsgerade"></canvas></div>
+        <p id="gerade"></p>
+      </div>
       <div id="messknoepfe"><button id="kopie" type="button">Für Excel kopieren</button><button id="zurueck" type="button">Letzte Zeile löschen</button><button id="leer" type="button">Alles löschen</button></div>
+    </section>
+    <section id="unterricht">
+      <div class="merke" id="merke"><h2>Merke</h2><p id="merksatz"></p></div>
+      <div><h2>Aufgaben</h2><ol id="aufgaben"></ol></div>
     </section>
     <section id="theorie">
       <h2>Theorie</h2>
@@ -61,24 +73,35 @@
         <div class="rand"><div id="kernformeln"><h3>Formeln</h3><dl id="formeln"></dl></div><div id="grenzen"><h3>Zum Modell</h3><p id="modell"></p></div></div>
       </div>
     </section>
-    <section id="weiter"><h2 id="weitertitel"></h2><div id="nachbarn"></div></section>
+    <section id="weiter"><h2 id="weitertitel"></h2><div id="nachbarn" class="karten"></div></section>
   </div>
 </main>
+<div id="blatt" hidden></div>
 <script src="katex/katex.min.js"></script>
-<script src="hilfen.js"></script>
-<script src="versuche-mechanik.js"></script>
-<script src="versuche-wellen.js"></script>
-<script src="versuche-felder.js"></script>
-<script src="versuche-atome.js"></script>
-<script src="klasse7.js"></script>
-<script src="klasse8.js"></script>
-<script src="klasse9.js"></script>
-<script src="klasse10.js"></script>
-<script src="klasse11.js"></script>
-<script src="klasse12.js"></script>
-<script src="klasse13.js"></script>
-<script src="theorie.js"></script>
-<script src="lehrplan.js"></script>
-<script src="labor.js"></script>
+<script src="hilfen.js?v=a4ed6ad2"></script>
+<script src="bausteine.js?v=a4ed6ad2"></script>
+<script src="versuche-mechanik.js?v=a4ed6ad2"></script>
+<script src="versuche-wellen.js?v=a4ed6ad2"></script>
+<script src="versuche-felder.js?v=a4ed6ad2"></script>
+<script src="versuche-atome.js?v=a4ed6ad2"></script>
+<script src="klasse7.js?v=a4ed6ad2"></script>
+<script src="klasse7b.js?v=a4ed6ad2"></script>
+<script src="klasse8.js?v=a4ed6ad2"></script>
+<script src="klasse8b.js?v=a4ed6ad2"></script>
+<script src="klasse9.js?v=a4ed6ad2"></script>
+<script src="klasse9b.js?v=a4ed6ad2"></script>
+<script src="klasse10.js?v=a4ed6ad2"></script>
+<script src="klasse10b.js?v=a4ed6ad2"></script>
+<script src="klasse11.js?v=a4ed6ad2"></script>
+<script src="klasse11b.js?v=a4ed6ad2"></script>
+<script src="klasse12.js?v=a4ed6ad2"></script>
+<script src="klasse12b.js?v=a4ed6ad2"></script>
+<script src="klasse13.js?v=a4ed6ad2"></script>
+<script src="klasse13b.js?v=a4ed6ad2"></script>
+<script src="theorie.js?v=a4ed6ad2"></script>
+<script src="theorie2.js?v=a4ed6ad2"></script>
+<script src="unterricht.js?v=a4ed6ad2"></script>
+<script src="lehrplan.js?v=a4ed6ad2"></script>
+<script src="labor.js?v=a4ed6ad2"></script>
 </body>
 </html>
