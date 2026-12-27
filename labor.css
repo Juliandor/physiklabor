@@ -3,7 +3,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 /* Jedes Teilgebiet hat seine Kennfarbe, die Werte stehen auch in labor.js (FELD) */
 .f-mech{--akz:#ffbe5c}.f-strom{--akz:#7fe0a4}.f-waerme{--akz:#ff9068}.f-welle{--akz:#62d6cd}.f-atom{--akz:#b7a1ff}.f-optik{--akz:#8fc9ff}
-.oben,#uebersicht,#tafelgrund,body.ueb{color-scheme:dark;--bg:var(--nacht);background:var(--nacht);color:var(--ink)}
+.oben,#uebersicht,#tafelgrund,#weiter,body.ueb{color-scheme:dark;--bg:var(--nacht);background:var(--nacht);color:var(--ink)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 var(--schrift);overflow-x:clip}
@@ -140,9 +140,13 @@ th{font-size:15px;font-weight:600;line-height:1.2;white-space:normal;min-width:9
 #aufgaben li::marker{font-weight:700}
 #aufgaben li{padding-left:.3em}
 #aufgaben p{max-width:64ch;text-wrap:pretty}
-#aufgaben details{display:inline-block;margin-right:18px;vertical-align:top}#aufgaben button{margin-top:4px}
-#aufgaben details[open]{display:block;margin-right:0}
-#aufgaben details p{padding-left:14px;border-left:2px solid var(--linie)}
+/* Wendekarten: vorn die Aufgabe, hinten die Lösung */
+.wende{display:grid;perspective:1500px}
+.wende>div{grid-area:1/1;display:flex;flex-direction:column;justify-content:space-between;gap:14px;padding:16px 18px 18px;border:1px solid var(--linie);border-radius:14px;background:var(--bg);backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:transform .65s cubic-bezier(.35,.1,.2,1)}
+.wende>div:last-child{transform:rotateY(180deg);justify-content:flex-start;border-color:var(--akz)}.wende>div:last-child .reihe{margin-top:auto}
+.wende.um>div:first-child{transform:rotateY(-180deg)}.wende.um>div:last-child{transform:none}
+.reihe{display:flex;flex-wrap:wrap;gap:8px 10px}
+@media(prefers-reduced-motion:reduce){.wende>div{transition:none}}
 #blatt{display:none}
 
 .theorie{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:32px;margin-top:16px;align-items:start}
@@ -168,7 +172,34 @@ sub,sup{font-size:.72em;line-height:0}
 .wz{white-space:nowrap}.wz>span{border-top:1px solid;padding:1px 3px 0;margin-left:-1px}
 .ue{border-top:1px solid}
 #modell{margin-top:6px;text-wrap:pretty}
-#nachbarn{margin-top:20px}
+/* Walze mit den nächsten Themen, auf demselben Grund wie die Übersicht */
+#weiter{margin:0 calc(-1*var(--rand)) -64px;padding:40px var(--rand) 52px;}
+#walze{position:relative;height:clamp(200px,17vw + 60px,250px);margin-top:20px;perspective:1100px;overflow:hidden;overflow:clip;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-mask:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent);mask:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent)}
+#walze:active{cursor:grabbing}
+#nachbarn{position:relative;width:clamp(190px,18vw + 30px,250px);height:100%;margin:0 auto;transform-style:preserve-3d}
+#nachbarn .karte{position:absolute;inset:6px 0 auto;backface-visibility:hidden;-webkit-backface-visibility:hidden;text-align:center;cursor:inherit}
+#walzknoepfe{display:flex;justify-content:center;gap:10px;margin-top:6px}#walzknoepfe button{width:52px;padding:0 0 4px;font-size:26px}
+/* Kleines Bild in der Ecke, solange die Bühne nicht zu sehen ist */
+#klein{position:fixed;z-index:5;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));width:clamp(168px,21vw,270px);aspect-ratio:16/10;visibility:hidden;color-scheme:dark;border-radius:12px;background:var(--nacht);color:#f3f7ff}
+#klein.sanft{opacity:0;transition:opacity .25s,visibility .25s}#klein.da{visibility:visible;opacity:1;box-shadow:0 0 0 1px #5a6c8f,0 10px 34px #0007}
+#klein canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:12px}
+#kleinhin{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:12px;background:none}#kleinhin:hover{background:#ffffff14}
+#kleinweg{position:absolute;right:0;top:0;width:44px;padding:0;border:0;background:none;font-size:22px;text-shadow:0 0 5px #000,0 0 5px #000}
+#luft{position:fixed;inset:0;z-index:5;width:100%;height:100%;pointer-events:none}
+html:has(#klein.da){scroll-padding-bottom:190px}
+/* Kante beim Wechsel zwischen räumlicher Ansicht und Zeichnung */
+.bild .blende{position:absolute;inset:0;pointer-events:none}i.blende{width:2px;right:auto!important;margin-left:-1px;background:var(--akz);box-shadow:0 0 18px 3px var(--akz)}
+/* Flug durch die Karte */
+::view-transition{background:var(--nacht)}
+::view-transition-group(flug){animation-duration:.62s;animation-timing-function:cubic-bezier(.3,.7,.15,1)}
+::view-transition-old(flug),::view-transition-new(flug){width:100%;height:100%;object-fit:cover;overflow:clip}
+::view-transition-old(root),::view-transition-new(root){transform-origin:var(--fx,50%) var(--fy,50%);mix-blend-mode:normal;animation:.62s cubic-bezier(.4,.1,.2,1) both}
+[data-flug=hinein]::view-transition-old(root){animation-name:vorbei}[data-flug=hinein]::view-transition-new(root){animation-name:auftauchen}
+[data-flug=hinaus]::view-transition-old(root){animation-name:zurueckfallen}[data-flug=hinaus]::view-transition-new(root){animation-name:ankommen}
+@keyframes vorbei{55%{opacity:0}to{opacity:0;transform:perspective(800px) translateZ(480px)}}
+@keyframes auftauchen{from{opacity:0;transform:perspective(800px) translateZ(-420px)}30%{opacity:0}}
+@keyframes zurueckfallen{55%{opacity:0}to{opacity:0;transform:perspective(800px) translateZ(-420px)}}
+@keyframes ankommen{from{opacity:0;transform:perspective(800px) translateZ(380px)}30%{opacity:0}}
 /* Vollbild für den Beamer: große Zeichnung, Regler daneben */
 #tafelgrund:fullscreen{overflow:auto;padding:14px 32px 20px}
 #tafelgrund:fullscreen .pfad,#tafelgrund:fullscreen #frage,#tafelgrund:fullscreen #zieh{display:none}

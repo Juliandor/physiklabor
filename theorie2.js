@@ -204,6 +204,11 @@ TH('myonen', 'Experimenteller Nachweis der Zeitdilatation',
   ['Myonen zerfallen in ihrem Ruhesystem mit der mittleren Lebensdauer', r`\tau = 2{,}2\ \mathrm{\mu s},\qquad N = N_0\,e^{-t'/\tau}`],
   ['Von der Erde aus gesehen geht die Uhr des bewegten Myons langsamer:', r`t = \gamma\,t',\qquad \gamma = \frac{1}{\sqrt{1-v^2/c^2}}`],
   ['Aus Sicht des Myons vergeht die Zeit normal, dafür ist die Strecke bis zum Boden verkürzt. Beide Beschreibungen liefern dieselbe Zahl:', r`h' = \frac h\gamma,\qquad \frac{N}{N_0} = \exp\left(-\frac{h}{\gamma\,v\,\tau}\right)`]);
+TH('sternenflug', 'Aberration und Dopplereffekt bei hoher Geschwindigkeit',
+  ['Das Raumschiff fliegt mit $v = \\beta c$. Ohne Bewegung stünde ein Stern unter dem Winkel $\\vartheta$ zur Flugrichtung. Die Lorentztransformation liefert die Richtung, in der ihn die Besatzung sieht:', r`\cos\vartheta' = \frac{\cos\vartheta + \beta}{1 + \beta\cos\vartheta},\qquad \vartheta = 90^\circ:\ \cos\vartheta' = \beta`],
+  ['Je schneller der Flug, desto weiter rücken alle Sterne nach vorn. Auch die Frequenz des Lichts ändert sich:', r`f' = \gamma\,(1 + \beta\cos\vartheta)\,f,\qquad \gamma = \frac{1}{\sqrt{1-\beta^2}}`],
+  ['Das Licht eines Sterns bleibt dabei Wärmestrahlung, nur mit anderer Temperatur. Vorn wirken die Sterne heißer und bläulich, hinten kühler und rötlich:', r`T' = \frac{f'}{f}\,T`],
+  ['An Bord vergeht weniger Zeit als auf der Erde. Für eine Strecke $s$ gilt', r`t = \frac{s}{v},\qquad t' = \frac{s}{\gamma\,v}`]);
 TH('umkehrbar', 'Reversible und irreversible Vorgänge, Entropie',
   ['Die Grundgleichungen der Mechanik sind umkehrbar. Ersetzt man $t$ durch $-t$, entsteht wieder ein erlaubter Vorgang:', r`m\,\ddot x = F(x)`],
   ['Verteilt sich Energie oder Materie auf viele Möglichkeiten, ist der Rückweg extrem unwahrscheinlich. Dass $N$ Teilchen zufällig alle in einer Hälfte sind, hat die Wahrscheinlichkeit', r`W = \left(\tfrac12\right)^N`],

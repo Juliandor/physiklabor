@@ -81,13 +81,14 @@ const knopf = () => { $('start').textContent = laeuft ? 'Pause' : s.done ? 'Noch
 function los() { if (V.still) return; if (s.done) vonVorn(s); laeuft = true; knopf(); }
 let zuletzt = 0;
 function bild(jetzt) {
-  const dt = Math.min(.05, (jetzt - zuletzt) / 1000); zuletzt = jetzt; if (V) schwenken(dt);
-  if (!V) beleben(dt); else if (laeuft && !griff) schrittVor(dt * tempo); else if (laeuft && griff && V.live) schrittVor(dt * tempo); else if (V.lebt && !ruhig.matches) { V.step(s, P, dt); neuZeichnen = true; }
+  const dt = Math.min(.05, (jetzt - zuletzt) / 1000); zuletzt = jetzt; if (V) schwenken(dt); beleben(dt); let neu = false;
+  if (!V); else if (laeuft && !griff) schrittVor(dt * tempo); else if (laeuft && griff && V.live) schrittVor(dt * tempo); else if (V.lebt && !ruhig.matches) { V.step(s, P, dt); neuZeichnen = true; }
   if (V) klingen();
   if (V && neuZeichnen && mass.b[0]) {
-    neuZeichnen = false; malenGross(); $('zeit').textContent = V.still ? '' : V.tf ? V.tf(s.t) : z(s.t, 2) + ' s';
+    neuZeichnen = false; neu = true; malenGross(); $('zeit').textContent = V.still ? '' : V.tf ? V.tf(s.t) : z(s.t, 2) + ' s';
     if (jetzt - letzteWerte > 110 || !laeuft) { letzteWerte = jetzt; werte(); } if (V.gr.length) grafik();
   }
+  geist.takt(neu, geistDa());
   requestAnimationFrame(bild);
 }
 
@@ -179,40 +180,49 @@ const zeig = e => { zeiger = e.clientX - gc.getBoundingClientRect().left; neuZei
 const ort = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left - st.ox) / st.k, (e.clientY - r.top - st.oy) / st.k]; }, trifft = (x, y) => V.hit ? V.hit(s, P, x, y) : null;
 cv.addEventListener('pointerdown', e => { const [x, y] = ort(e); if (raumAn()) return drehenAn(e, x, y); const h = trifft(x, y); if (!h) return; griff = h; try { cv.setPointerCapture(e.pointerId); } catch {} V.griffen?.(s, P, h); reglerZeigen(); neuZeichnen = true; cv.style.cursor = 'grabbing'; });
 cv.addEventListener('pointermove', e => { const [x, y] = ort(e); if (raumAn()) return drehenBei(e, x, y); if (!griff) { cv.style.cursor = trifft(x, y) ? 'grab' : ''; return; } V.drag(s, P, x, y, griff, setze); kurveCache = null; neuZeichnen = true; });
-const lassen = e => { finger.delete(e.pointerId); if (!finger.size) cv.classList.remove('dreht'); if (!griff) return; griff = null; cv.style.cursor = ''; const r = typeof V.drop === 'function' ? V.drop(s, P) : V.drop; if (r === 'play') los(); sichern(); neuZeichnen = true; };
+const lassen = e => { if (finger.delete(e.pointerId) && !griff && !finger.size && e.type === 'pointerup' && stoss && e.timeStamp - stoss.t < Math.max(110, stoss.dt * 1600) && !ruhig.matches && Math.hypot(...stoss.v) > 25) schwung = stoss.v; if (!finger.size) cv.classList.remove('dreht'); if (!griff) return; griff = null; cv.style.cursor = ''; const r = typeof V.drop === 'function' ? V.drop(s, P) : V.drop; if (r === 'play') los(); sichern(); neuZeichnen = true; };
 cv.addEventListener('pointerup', lassen); cv.addEventListener('pointercancel', lassen);
 cv.addEventListener('touchstart', e => { const q = ort(e.touches[0]); if (raumAn() ? e.touches.length > 1 || nahGriff(...q) : trifft(...q)) e.preventDefault(); }, { passive: false });
 
 // ---------- Räumliche Ansicht ----------
 // blick: Drehung a, Höhe e in Grad und Vergrößerung gegenüber der Vorgabe der Szene; fahrt: Kamera fährt gerade
-const GERADE = { a: 0, e: 0, zoom: 1 }; let blick = { ...GERADE }, fahrt = null, szene = null, lage = 'raum'; const finger = new Map();
+const GERADE = { a: 0, e: 0, zoom: 1 }; let blick = { ...GERADE }, fahrt = null, schwung = null, stoss = null, szene = null, lage = 'raum'; const finger = new Map();
 const raumAn = () => lage !== 'flach' && !!V?.raum && GL3.da(), nahGriff = (x, y) => szene?.griffe.map(q => { const [a, b] = szene.ort(q.p); return [Math.hypot(a - x, b - y), q]; }).filter(q => q[0] < Math.max(26, 24 / st.k)).sort((a, b) => a[0] - b[0])[0]?.[1];
 function malenGross() {
   if (raumAn()) { const [w, h] = mass.b, k = Math.min(w / 640, h / 400); st.neu(w, h, thema, [w / k, h / k]); szene = raumBild(st, V, s, P, blick); } else { szene = null; st.neu(...mass.b, thema, V.feld); V.draw(st, s, P); } st.fertig();
 }
-function fahre(nach, sek = .7) { fahrt = null; const von = { ...blick }; von.a -= Math.round((von.a - nach.a) / 360) * 360; if (ruhig.matches || !sek) blick = { ...nach }; else { blick = von; fahrt = { von, nach, t: 0, sek }; } neuZeichnen = true; }
-function schwenken(dt) { if (!fahrt) return; const f = fahrt; f.t = Math.min(1, f.t + dt / f.sek); const q = 1 - (1 - f.t) ** 3; for (const k in GERADE) blick[k] = f.von[k] + (f.nach[k] - f.von[k]) * q; if (f.t === 1) fahrt = null; neuZeichnen = true; }
+function fahre(nach, sek = .7) { fahrt = schwung = null; const von = { ...blick }; von.a -= Math.round((von.a - nach.a) / 360) * 360; if (ruhig.matches || !sek) blick = { ...nach }; else { blick = von; fahrt = { von, nach, t: 0, sek }; } neuZeichnen = true; }
+// Nach dem Loslassen dreht sich das Bild mit Schwung weiter und wird langsamer
+function schwenken(dt) {
+  if (schwung) { if (!raumAn()) schwung = null; else { const q = Math.exp(-2.3 * dt); schwung = [schwung[0] * q, schwung[1] * q]; drehe(schwung[0] * dt, schwung[1] * dt); if (Math.hypot(...schwung) < 2.5) schwung = null; } }
+  if (!fahrt) return; const f = fahrt; f.t = Math.min(1, f.t + dt / f.sek); const q = 1 - (1 - f.t) ** 3; for (const k in GERADE) blick[k] = f.von[k] + (f.nach[k] - f.von[k]) * q; if (f.t === 1) fahrt = null; neuZeichnen = true;
+}
 const LAGEN = { raum: () => GERADE, oben: k => ({ a: -k.a, e: 90 - k.e, zoom: k.oben ?? 1 }), seite: k => ({ a: -k.a, e: 4 - k.e, zoom: 1 }) };
 function ansicht() {
   const kann = !!V.raum && GL3.da(), an = kann && lage !== 'flach'; $('ansicht').hidden = !kann; $('zoom').hidden = !an; for (const b of $('ansicht').children) b.setAttribute('aria-pressed', b.dataset.a === lage);
   $('zieh').textContent = an ? 'Ziehen dreht das Bild. ' + V.raum.h : V.zieh ?? ''; cv.tabIndex = an ? 0 : -1; cv.setAttribute('role', an ? 'application' : 'img'); cv.setAttribute('aria-label', `Animation ${V.n}: ${THEORIE[V.id].u.replace(/\$/g, '').replace(/[^.!?]$/, '$&.')}` + (an ? ' Pfeiltasten drehen das Bild, Plus und Minus vergrößern und verkleinern.' : '')); cv.style.cursor = ''; neuZeichnen = true;
 }
-function stelleAnsicht(a) { const war = lage; lage = a; griff = null; if (a === 'flach') lager.A[V.id] = a; else { delete lager.A[V.id]; fahre(LAGEN[a](V.raum.k), war === 'flach' ? 0 : .7); } ansicht(); sichern(); }
+// Beim Wechsel zwischen räumlicher Ansicht und Zeichnung deckt eine Kante das neue Bild auf, dasselbe Motiv steht darunter an derselben Zeit
+function blende(rueck) {
+  for (const e of document.querySelectorAll('.blende')) e.remove(); if (ruhig.matches || !cv.animate || !cv.width) return; const k = el('canvas', { className: 'blende', width: cv.width, height: cv.height, 'aria-hidden': 'true' }), l = el('i', { className: 'blende' }), c = k.getContext('2d'), o = { duration: 650, easing: 'cubic-bezier(.45,.05,.25,1)', fill: 'forwards' };
+  c.fillStyle = NACHT; c.fillRect(0, 0, k.width, k.height); c.drawImage(cv, 0, 0); cv.after(k, l); k.animate({ clipPath: ['inset(0 0 0 0)', rueck ? 'inset(0 100% 0 0)' : 'inset(0 0 0 100%)'] }, o).onfinish = () => { k.remove(); l.remove(); }; l.animate({ left: rueck ? ['100%', '0%'] : ['0%', '100%'] }, o);
+}
+function stelleAnsicht(a) { const war = lage; if ((war === 'flach') !== (a === 'flach')) blende(war === 'flach'); schwung = null; lage = a; griff = null; if (a === 'flach') lager.A[V.id] = a; else { delete lager.A[V.id]; fahre(LAGEN[a](V.raum.k), war === 'flach' ? 0 : .7); } ansicht(); sichern(); }
 for (const b of $('ansicht').children) b.onclick = () => stelleAnsicht(b.dataset.a);
 function naeher(f) { fahrt = null; blick.zoom = klemm(blick.zoom * f, .5, 3); neuZeichnen = true; }
 function drehe(a, e) { fahrt = null; blick.a += a; blick.e = klemm(blick.e + e, -8 - V.raum.k.e, 90 - V.raum.k.e); if (lage !== '') { lage = ''; for (const b of $('ansicht').children) b.setAttribute('aria-pressed', false); } neuZeichnen = true; }
 $('nah').onclick = () => naeher(1.25); $('fern').onclick = () => naeher(.8);
 function drehenAn(e, x, y) {
-  if (e.button) return; try { cv.setPointerCapture(e.pointerId); } catch {} const q = !finger.size && nahGriff(x, y); finger.set(e.pointerId, [e.clientX, e.clientY, e.pointerType !== 'touch' || finger.size > 0]); if (!q) { cv.classList.add('dreht'); return; }
+  if (e.button) return; schwung = stoss = null; try { cv.setPointerCapture(e.pointerId); } catch {} const q = !finger.size && nahGriff(x, y); finger.set(e.pointerId, [e.clientX, e.clientY, e.pointerType !== 'touch' || finger.size > 0]); if (!q) { cv.classList.add('dreht'); return; }
   const o = szene.strahl(x, y, q.i, q.p); griff = { q, i: szene.griffe.indexOf(q), ab: o ? plus3(q.p, o, -1) : [0, 0, 0] }; q.start?.(); reglerZeigen(); neuZeichnen = true; cv.style.cursor = 'grabbing';
 }
 function drehenBei(e, x, y) {
   if (griff) { const q = griff.q, o = szene?.strahl(x, y, q.i, q.p); if (!o) return; q.zieh(plus3(o, griff.ab), setze); kurveCache = null; neuZeichnen = true; return; }
   const alt = finger.get(e.pointerId); if (!alt) { cv.style.cursor = nahGriff(x, y) ? 'grab' : ''; return; } const neu = [e.clientX, e.clientY, true];
   if (!alt[2] && finger.size < 2 && Math.abs(neu[0] - alt[0]) < 9) return; // senkrechtes Wischen soll die Seite bewegen
-  if (finger.size > 1) { const [b] = [...finger].filter(q => q[0] !== e.pointerId).map(q => q[1]), l = p => Math.hypot(p[0] - b[0], p[1] - b[1]); naeher(klemm(l(neu) / Math.max(20, l(alt)), .8, 1.25)); } else drehe((neu[0] - alt[0]) * .4, (neu[1] - alt[1]) * .3); finger.set(e.pointerId, neu);
+  if (finger.size > 1) { const [b] = [...finger].filter(q => q[0] !== e.pointerId).map(q => q[1]), l = p => Math.hypot(p[0] - b[0], p[1] - b[1]); naeher(klemm(l(neu) / Math.max(20, l(alt)), .8, 1.25)); } else { const a = (neu[0] - alt[0]) * .4, h = (neu[1] - alt[1]) * .3, dt = Math.max(6, e.timeStamp - (stoss?.t ?? e.timeStamp - 16)) / 1000; drehe(a, h); stoss = { t: e.timeStamp, dt, v: [a / dt, h / dt].map((v, i) => klemm(.5 * v + .5 * (stoss?.v[i] ?? v), -420, 420)) }; } finger.set(e.pointerId, neu);
 }
-cv.addEventListener('keydown', e => { if (!raumAn()) return; const q = { ArrowLeft: [-8, 0], ArrowRight: [8, 0], ArrowUp: [0, 6], ArrowDown: [0, -6] }[e.key]; if (q) drehe(...q); else if (e.key === '+' || e.key === '-') naeher(e.key === '+' ? 1.25 : .8); else return; e.preventDefault(); });
+cv.addEventListener('keydown', e => { if (!raumAn()) return; schwung = null; const q = { ArrowLeft: [-8, 0], ArrowRight: [8, 0], ArrowUp: [0, 6], ArrowDown: [0, -6] }[e.key]; if (q) drehe(...q); else if (e.key === '+' || e.key === '-') naeher(e.key === '+' ? 1.25 : .8); else return; e.preventDefault(); });
 // Nimmt das Gerät die Grafik weg oder gibt sie zurück, wechselt die Seite zur Zeichnung und wieder zurück
 for (const n of ['raumweg', 'raumda']) addEventListener(n, () => { if (V) ansicht(); for (const k of karten) k.frisch = false; malen(); });
 
@@ -258,20 +268,29 @@ function vorbereiten(k) { const v = k.v; k.P = grund(v); k.s = { t: 0 }; v.init(
 function karteMalen(k) {
   const c = k.c, w = 320, h = 200, d = 2, W = Math.round(w * d); if (c.width !== W) { c.width = W; c.height = Math.round(h * d); k.g = new Stift(c.getContext('2d')); }
   const g = k.g; g.c.setTransform(d, 0, 0, d, 0, 0); g.stumm = true; g.neu(w, h, palette(k.f), [640, 400]); if (k.v.raum && GL3.da()) raumBild(g, k.v, k.s, k.P); else k.v.draw(g, k.s, k.P); g.fertig(); k.frisch = true; c.dataset.fertig = 1;
+  // Der Tropfen unter der Maus zeigt zur räumlichen Ansicht die Zeichnung
+  if (k.tr) { const x = g.c, p = palette(k.f); x.save(); x.scale(w / 640, h / 400); tropfen.pfad(x, k.tr, 2.6); x.fillStyle = p.akz; x.fill(); tropfen.pfad(x, k.tr, 0); x.clip(); x.fillStyle = NACHT; x.fillRect(0, 0, 640, 400); x.scale(640 / w, 400 / h); g.neu(w, h, p, [640, 400]); k.v.draw(g, k.s, k.P); g.fertig(); x.restore(); }
 }
 let malt = 0; function malen() { if (malt) return; const nah = karten.find(k => k.da && !k.frisch), k = nah ?? karten.find(k => !k.frisch); if (!k) return; malt = setTimeout(() => { malt = 0; if (k.c.isConnected) { if (!k.s) vorbereiten(k); karteMalen(k); } else k.frisch = true; malen(); }, nah ? 0 : 60); }
 // Es laufen die erste Zeichnung jedes sichtbaren Lernbereichs und die unter dem Zeiger
 let lebend = null; function lebt(k, dt) {
-  if (!k.s || k.v.still && !k.v.lebt) return; if (k.s.done) { k.ruhe = (k.ruhe ?? 0) + dt; if (k.ruhe > 1.2) { k.ruhe = 0; const a = k.s; k.s = { t: 0 }; k.v.init(k.s, k.P, a); k.s.t ||= 0; } else return; } else k.v.step(k.s, k.P, dt * ratenwert(k.v, k.s, k.P)); karteMalen(k);
+  if (!k.s || k.v.still && !k.v.lebt) return; if (k.s.done) { k.ruhe = (k.ruhe ?? 0) + dt; if (k.ruhe > 1.2) { k.ruhe = 0; const a = k.s; k.s = { t: 0 }; k.v.init(k.s, k.P, a); k.s.t ||= 0; } else return; } else k.v.step(k.s, k.P, dt * ratenwert(k.v, k.s, k.P)); karteMalen(k); return true;
 }
-const beleben = dt => { if (ruhig.matches) return; for (const k of karten) if (k === lebend || k.leit && k.offen) lebt(k, dt); };
+const beleben = dt => { if (ruhig.matches) return; for (const k of karten) { const naß = k.tr && k.s; if (naß && !tropfen.schritt(k.tr, dt)) k.tr = null; if (!((k === lebend || (k.leit || k.vorn) && k.offen) && lebt(k, dt)) && naß) karteMalen(k); } };
 const buehnen = new IntersectionObserver(l => { for (const e of l) { const k = karten.find(k => k.c === e.target); if (k) k.offen = e.isIntersecting; } }, { threshold: .35 });
 function karte(id, zusatz, f, leit) {
   const v = VERSUCHE.find(v => v.id === id), c = el('canvas', { 'aria-hidden': 'true', className: 'f-' + (f ?? GEBIET[id]) }), k = { v, c, f: f ?? GEBIET[id], leit }; karten.push(k); sicht.observe(c); if (leit) buehnen.observe(c);
-  const an = () => { lebend = k; }, aus = () => { if (lebend === k) lebend = null; };
-  return el('a', { className: 'karte', href: '#' + id, on: { pointerenter: an, pointerleave: aus, focus: an, blur: aus } }, c, el('b', {}, v.n.replace(/beugungsröhre|datierung|übertragung/, '\u00ad$&')), ...(zusatz ? [el('small', {}, zusatz)] : []));
+  const an = () => { lebend = k; }, aus = () => { if (lebend === k) lebend = null; if (k.tr) k.tr.da = false; }, ueber = e => { if (e.pointerType !== 'mouse' || e.buttons || !v.raum || ruhig.matches || !GL3.da()) return; const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 640, y = (e.clientY - r.top) / r.height * 400; if (y > 400) { if (k.tr) k.tr.da = false; return; } if (k.tr) { k.tr.m = [x, y]; k.tr.da = true; } else k.tr = tropfen.neu(x, y); };
+  return el('a', { className: 'karte', href: '#' + id, on: { pointerenter: an, pointermove: ueber, pointerleave: aus, focus: an, blur: aus } }, c, el('b', {}, v.n.replace(/beugungsröhre|datierung|übertragung/, '\u00ad$&')), ...(zusatz ? [el('small', {}, zusatz)] : []));
 }
 const leeren = () => { for (const k of karten) { sicht.unobserve(k.c); buehnen.unobserve(k.c); } karten = []; lebend = null; };
+
+// ---------- Walze und kleines Bild ----------
+const rad = walze($('walze'), $('nachbarn'), ruhig, a => { for (const k of karten) k.vorn = k.c.parentElement === a; }), geist = flaschengeist(cv, $('klein'), $('luft'), ruhig, NACHT);
+// Sobald die Walze am Ende der Seite kommt, macht das kleine Bild ihr Platz
+const geistDa = () => !!V && $('walze').getBoundingClientRect().top > innerHeight - 90;
+$('wzurueck').onclick = () => rad.weiter(-1); $('wvor').onclick = () => rad.weiter(1);
+$('kleinhin').onclick = () => { $('titel').scrollIntoView(gleiten()); if (cv.tabIndex === 0) cv.focus({ preventScroll: true }); }; $('kleinweg').onclick = () => { geist.aus(); };
 
 // ---------- Übersicht ----------
 const liste = b => b.v.split(' ').map(t => { const id = t.replace(/\*$/, ''); return { id, ea: t.endsWith('*') }; }).filter(q => VERSUCHE.some(v => v.id === q.id));
@@ -298,6 +317,12 @@ function uebersicht(kl) {
 }
 $('suche').oninput = () => uebersicht(); $('marke').onclick = () => { $('suche').value = ''; };
 
+// Aufgabe vorn, Lösung auf der Rückseite. Die abgewandte Seite ist für Tastatur und Vorleser gesperrt
+function wendekarte(a, b) {
+  const hin = el('button', { type: 'button', on: { click: () => um(true) } }, 'Lösung'), her = el('button', { type: 'button', on: { click: () => um(false) } }, 'Zurück zur Aufgabe'), v = el('div', {}, a[0], el('div', { className: 'reihe' }, hin, ...a.slice(1))), h = el('div', { inert: true }, ...b, el('div', { className: 'reihe' }, her)), w = el('div', { className: 'wende' }, v, h);
+  function um(q) { w.classList.toggle('um', q); v.inert = q; h.inert = !q; (q ? her : hin).focus({ preventScroll: true }); } return el('li', {}, w);
+}
+
 // ---------- Versuch wechseln ----------
 function waehle(id) {
   V = VERSUCHE.find(v => v.id === id); lager.id = id; $('uebersicht').hidden = true; $('versuch').hidden = false; document.body.classList.remove('ueb'); $('tafelgrund').className = 'grund f-' + GEBIET[id]; thema = palette(GEBIET[id]); leeren();
@@ -308,11 +333,11 @@ function waehle(id) {
   document.title = V.n + ', Physiklabor'; $('frage').textContent = V.q; $('zurueckzu').textContent = kl ? `Klasse ${kl.k}, ${lb.kurz ?? lb.n}` : 'Übersicht'; $('zurueckzu').href = '#klasse-' + lager.kl + (lb ? '/' + lb.nr : '');
   $('lauf').hidden = !!V.still; $('ton').hidden = !(V.ton || V.klang); reglerBauen(); grafWahl(); tabelle(); knopf(); auswertung(); groesse(cv, 'b');
   $('tipps').replaceChildren(...V.tips.map(([t, o]) => el('button', { type: 'button', on: { click: () => stelle(o) } }, t)));
-  const u = UNTERRICHT[id]; $('merke').className = 'merke grund f-' + GEBIET[id]; $('merksatz').innerHTML = satz(u.merk.replace(/\\frac/g, '\\dfrac')); $('aufgaben').replaceChildren(...u.a.map(([a, l, o, wo]) => { const p = el('p'), d = el('p'); p.innerHTML = satz(a); d.innerHTML = satz(l); return el('li', {}, p, el('details', {}, el('summary', {}, 'Lösung'), d), ...(o ? [el('button', { type: 'button', on: { click: () => { stelle(o); if (wo) zeigeWert(wo); } } }, 'In der Animation nachprüfen')] : [])); }));
+  const u = UNTERRICHT[id]; $('merke').className = 'merke grund f-' + GEBIET[id]; $('merksatz').innerHTML = satz(u.merk.replace(/\\frac/g, '\\dfrac')); $('aufgaben').replaceChildren(...u.a.map(([a, l, o, wo]) => { const p = el('p'), d = el('p'); p.innerHTML = satz(a); d.innerHTML = satz(l); return wendekarte([p, ...(o ? [el('button', { type: 'button', className: 'nach', on: { click: () => { stelle(o); if (wo) zeigeWert(wo); } } }, 'In der Animation nachprüfen')] : [])], [el('h3', {}, 'Lösung'), d]); }));
   $('formeln').innerHTML = V.f.map(([a, b]) => `<div><dt>${a}</dt><dd>${formelHtml(b)}</dd></div>`).join(''); $('kernformeln').hidden = !V.f.length; $('grenzen').hidden = !V.m; $('herleitung').innerHTML = THEORIE[id].s.map(([t, g]) => `<p>${satz(t)}</p>` + (g ? `<div class="gl"><div>${absatz(g).map(q => `<div data-g="${klar(q).replace(/"/g, '&quot;')}">${tex(q, 1) || klar(q)}</div>`).join('')}</div></div>` : '')).join('');
   // Weiter geht es in der Reihenfolge des Lehrplans, am Ende eines Lernbereichs von vorn
-  const alle = lb ? [...new Map(liste(lb).map(q => [q.id, q])).values()] : [], i = alle.findIndex(q => q.id === id), nb = [...alle.slice(i + 1), ...alle.slice(0, i)], danach = kl ? kl.lb.flatMap(b => b === lb ? alle : liste(b)) : [], n = danach[danach.findIndex(q => q.id === id) + 1];
-  $('weiter').hidden = !nb.length; $('weitertitel').textContent = lb ? 'Weiter in ' + (lb.ntg ? 'diesem Profilbereich' : '„' + (lb.kurz ?? lb.n) + '“') : ''; $('nachbarn').replaceChildren(...nb.slice(0, 4).map(q => karte(q.id))); $('naechste').hidden = !n; if (n) { $('naechste').href = '#' + n.id; $('naechste').textContent = 'Nächste: ' + VERSUCHE.find(v => v.id === n.id).n; } passen(); sichern();
+  const alle = lb ? [...new Map(liste(lb).map(q => [q.id, q])).values()] : [], danach = kl ? kl.lb.flatMap(b => b === lb ? alle : liste(b)) : [], n = danach[danach.findIndex(q => q.id === id) + 1];
+  const j = danach.findIndex(q => q.id === id), rund = [...new Set([...danach.slice(j + 1), ...danach.slice(0, j)].map(q => q.id))].filter(q => q !== id).slice(0, 12); $('weiter').hidden = !rund.length; $('weitertitel').textContent = kl ? 'Weiter in Klasse ' + kl.k : ''; rad.fuelle(rund.map(q => { const a = karte(q); buehnen.observe(a.firstChild); return a; })); $('naechste').hidden = !n; if (n) { $('naechste').href = '#' + n.id; $('naechste').textContent = 'Nächste: ' + VERSUCHE.find(v => v.id === n.id).n; } passen(); sichern();
 }
 // Vorgegebene Einstellungen übernehmen, alles andere auf den Grundwert
 function stelle(o) { const alt = s; Object.keys(P).forEach(k => delete P[k]); Object.assign(P, grund(V), structuredClone(o)); vonVorn(alt); laeuft = !V.still; reglerZeigen(); knopf(); sichern(); const r = cv.getBoundingClientRect(); if (r.bottom < 200 || r.top < -80) $('titel').scrollIntoView(gleiten()); }
@@ -330,7 +355,15 @@ function weg() {
   }
   if (h === 'start') { uebersicht(); scrollTo(0, 0); return true; } return false;
 }
-addEventListener('hashchange', weg);
+// Flug durch die Karte: Das angeklickte Bild wächst zur Bühne, die übrige Seite zieht an der Kamera vorbei. Zurück geht es rückwärts
+let sprung = null; addEventListener('click', e => { const a = e.target.closest?.('a[href^="#"]'); sprung = a && !e.defaultPrevented && !e.button && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) ? { a, t: performance.now() } : null; });
+addEventListener('hashchange', () => {
+  const f = sprung, R = document.documentElement, war = V?.id, ziel = VERSUCHE.some(v => '#' + v.id === location.hash.split('?')[0]); sprung = null; if (!f || performance.now() - f.t > 800 || ruhig.matches || !document.startViewTransition || !ziel && !V) return void weg();
+  const feld = cv.parentElement, da = e => { const r = e.getBoundingClientRect(); return r.width && r.bottom > 60 && r.top < innerHeight - 60; }, name = (e, n) => e?.style.setProperty('view-transition-name', n), alt = f.a.querySelector('canvas') ?? (da(feld) ? feld : null), r = (alt ?? f.a).getBoundingClientRect(); let neu = null;
+  R.dataset.flug = ziel ? 'hinein' : 'hinaus'; R.style.setProperty('--fx', r.x + r.width / 2 + 'px'); R.style.setProperty('--fy', r.y + r.height / 2 + 'px'); name(alt, 'flug');
+  const t = document.startViewTransition(() => { name(alt, ''); weg(); geist.takt(false, geistDa()); if (V) { fahre(GERADE, 0); malenGross(); neu = feld; } else { const k = karten.find(k => k.v.id === war && da(k.c)); if (k) { if (!k.s) vorbereiten(k); karteMalen(k); neu = k.c; } } name(neu, 'flug'); });
+  t.ready.catch(() => {}); t.finished.catch(() => {}).finally(() => { name(neu, ''); delete R.dataset.flug; });
+});
 
 $('start').onclick = () => { if (laeuft) { laeuft = false; knopf(); } else los(); };
 $('neu').onclick = () => { vonVorn(s); if (V.einmal) laeuft = false; knopf(); };
@@ -361,5 +394,5 @@ function anfang(d) {
   faerben(); if (!weg()) d?.P && VERSUCHE.some(v => v.id === q.id) ? waehle(q.id) : uebersicht(); requestAnimationFrame(t => { zuletzt = t; bild(t); });
 }
 anfang();
-window.LABOR = { thema: () => thema, palette: id => palette(GEBIET[id]), grund, stand: () => ({ V, P, s, laeuft, lage, blick, szene }), setze, waehle, schrittVor, stelleAnsicht, raumAn, ruhe: () => { fahrt = null; blick = { ...GERADE }; malenGross(); } };
+window.LABOR = { thema: () => thema, palette: id => palette(GEBIET[id]), grund, stand: () => ({ V, P, s, laeuft, lage, blick, szene, schwung, geist: geist.stand(), walze: rad.stand() }), setze, waehle, schrittVor, stelleAnsicht, raumAn, ruhe: () => { fahrt = schwung = null; blick = { ...GERADE }; malenGross(); } };
 }

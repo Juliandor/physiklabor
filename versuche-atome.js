@@ -48,7 +48,10 @@ VERSUCHE.push({
   draw(g, s, P) {
     const oben = 34, W = g.w - 32, H = g.h - oben - 14, d = Math.sqrt(W * H / P.N); let c = Math.ceil(W / d), D = Math.min(W / c, H / Math.ceil(P.N / c)); for (let q = c - 3; q < c + 6; q++) { if (q < 1) continue; const e = Math.min(W / q, H / Math.ceil(P.N / q)); if (e > D) { D = e; c = q; } }
     const x0 = (g.w - c * D) / 2, y0 = oben + (H - Math.ceil(P.N / c) * D) / 2, r = Math.min(D * .38, 20);
-    for (let i = 0; i < P.N; i++) { const x = x0 + (i % c + .5) * D, y = y0 + (Math.floor(i / c) + .5) * D, k = s.k[i], q = (s.t - s.bl[i]) / .45; if (k === 0) g.kreis(x, y, r, { f: g.ink }); else if (k === 1) g.kreis(x, y, r, { f: g.hi, fa: P.h2 ? 1 : .55 }); else g.kreis(x, y, r * .8, { w: 1.5 }); if (q >= 0 && q < 1) g.kreis(x, y, r * (1 + 2.2 * q), { w: 2.5, a: 1 - q }); }
+    for (let i = 0; i < P.N; i++) { const x = x0 + (i % c + .5) * D, y = y0 + (Math.floor(i / c) + .5) * D, k = s.k[i]; if (k === 0) g.kreis(x, y, r, { f: g.ink }); else if (k === 1) g.kreis(x, y, r, { f: g.hi, fa: P.h2 ? 1 : .55 }); else g.kreis(x, y, r * .8, { w: 1.5 }); }
+    // Der alte Kern zerstiebt in Funken, zuerst auf einer Seite, dann auf der anderen
+    const F = [[], [], [], []], n = P.N > 400 ? 7 : P.N > 150 ? 12 : 26; for (let i = 0; i < P.N; i++) { const q = (s.t - s.bl[i]) / .9; if (q < 0 || q >= 1) continue; const x = x0 + (i % c + .5) * D, y = y0 + (Math.floor(i / c) + .5) * D; for (let j = 0; j < n; j++) { const a = (i * 7 + j) * 2.39996, d = r * Math.sqrt((j + .5) / n), u = d * Math.cos(a), v = d * Math.sin(a), w = klemm(q * 1.5 - .25 * (1 + u / r), 0, 1); if (w >= 1) continue; const o = r * w * (1.6 + (j * 5 + i) % 7 * .3), k = Math.max(1, r * .17) * (1 - .6 * w); F[Math.min(3, Math.floor(w * 4))].push([x + u + o * (Math.cos(a) * .8 + .5) + 3 * w * Math.sin(a * 3 + w * 5), y + v + o * (Math.sin(a) * .8 - .45), k]); } }
+    F.forEach((l, i) => { if (!l.length) return; const e = g.c; e.globalAlpha = 1 - i * .24; e.fillStyle = i < 2 ? g.schein : g.gelb; e.beginPath(); for (const [x, y, k] of l) { e.moveTo(x + k, y); e.arc(x, y, k, 0, TAU); } e.fill(); e.globalAlpha = 1; });
     g.text(`${s.A} von ${P.N} Kernen übrig`, g.w / 2, 18, { s: 17, b: 700 });
   },
   klang: s => { const k = s.klick; s.klick = 0; return k; }, win: (s, P) => Math.max(s.t, 5 * P.h),
