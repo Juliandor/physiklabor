@@ -10,4 +10,4 @@ Die Seite besteht aus einfachen HTML-, CSS- und JavaScript-Dateien. Zum Ausprobi
 
 Das ist kein Angebot des Kultusministeriums.
 
-Enthalten sind [KaTeX](https://katex.org) (MIT-Lizenz) und die Schrift [Archivo](https://github.com/Omnibus-Type/Archivo) (SIL Open Font License). Die Lizenztexte liegen in den Ordnern `katex` und `schrift`.
+Enthalten sind [KaTeX](https://katex.org) (MIT-Lizenz) und die Schriften [Archivo](https://github.com/Omnibus-Type/Archivo) und [Vollkorn](https://github.com/FAlthausen/Vollkorn-Typeface) (beide SIL Open Font License). Die Lizenztexte liegen in den Ordnern `katex` und `schrift`.

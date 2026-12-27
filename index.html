@@ -6,9 +6,9 @@
 <title>Physiklabor zum Ausprobieren</title>
 <meta name="description" content="Interaktive Physik-Animationen auf Deutsch, geordnet nach dem LehrplanPLUS für das Gymnasium in Bayern, Klasse 7 bis 13, mit Diagrammen, Messreihen und Theorie.">
 <link rel="icon" href="symbol.svg" type="image/svg+xml">
-<link rel="stylesheet" href="schrift/archivo.css">
+<link rel="stylesheet" href="schrift/schrift.css">
 <link rel="stylesheet" href="katex/katex.min.css">
-<link rel="stylesheet" href="labor.css?v=276cda28">
+<link rel="stylesheet" href="labor.css?v=f7a51e24">
 </head>
 <body>
 <header class="oben">
@@ -18,7 +18,6 @@
 </header>
 <main id="uebersicht">
   <div id="kopfzeile"><h1 id="klassentitel"></h1><p id="klassentext"></p></div>
-  <nav id="sprung" aria-label="Lernbereiche"></nav>
   <div id="bereiche"></div>
   <p class="quelle">Die Lernbereiche folgen dem <a href="https://www.lehrplanplus.bayern.de/schulart/gymnasium/fach/physik">LehrplanPLUS für das Gymnasium in Bayern</a>. Das ist kein Angebot des Kultusministeriums.</p>
 </main>
@@ -64,7 +63,7 @@
       <div id="messknoepfe"><button id="kopie" type="button">Für Excel kopieren</button><button id="zurueck" type="button">Letzte Zeile löschen</button><button id="leer" type="button">Alles löschen</button></div>
     </section>
     <section id="unterricht">
-      <div class="merke" id="merke"><h2>Merke</h2><p id="merksatz"></p></div>
+      <div class="merke" id="merke"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M-1.1 1.9C31 .4 64 2.4 101 .8M99.3-4.5C99.8 34 99 69 99.6 104M100.9 98.4C67 99.8 33 97.4-.9 99.2M.6 104.5C.1 67 1 36 .3-3.8"/></svg><h2>Merke</h2><p id="merksatz"></p></div>
       <div><h2>Aufgaben</h2><ol id="aufgaben"></ol></div>
     </section>
     <section id="theorie">
@@ -81,33 +80,33 @@
 <canvas id="luft" aria-hidden="true" hidden></canvas>
 <div id="blatt" hidden></div>
 <script src="katex/katex.min.js"></script>
-<script src="hilfen.js?v=276cda28"></script>
-<script src="bausteine.js?v=276cda28"></script>
-<script src="raum.js?v=276cda28"></script>
-<script src="versuche-mechanik.js?v=276cda28"></script>
-<script src="versuche-wellen.js?v=276cda28"></script>
-<script src="versuche-felder.js?v=276cda28"></script>
-<script src="versuche-atome.js?v=276cda28"></script>
-<script src="klasse7.js?v=276cda28"></script>
-<script src="klasse7b.js?v=276cda28"></script>
-<script src="klasse8.js?v=276cda28"></script>
-<script src="klasse8b.js?v=276cda28"></script>
-<script src="klasse9.js?v=276cda28"></script>
-<script src="klasse9b.js?v=276cda28"></script>
-<script src="klasse10.js?v=276cda28"></script>
-<script src="klasse10b.js?v=276cda28"></script>
-<script src="klasse11.js?v=276cda28"></script>
-<script src="klasse11b.js?v=276cda28"></script>
-<script src="klasse12.js?v=276cda28"></script>
-<script src="klasse12b.js?v=276cda28"></script>
-<script src="klasse13.js?v=276cda28"></script>
-<script src="klasse13b.js?v=276cda28"></script>
-<script src="raumbilder.js?v=276cda28"></script>
-<script src="theorie.js?v=276cda28"></script>
-<script src="theorie2.js?v=276cda28"></script>
-<script src="unterricht.js?v=276cda28"></script>
-<script src="lehrplan.js?v=276cda28"></script>
-<script src="effekte.js?v=276cda28"></script>
-<script src="labor.js?v=276cda28"></script>
+<script src="hilfen.js?v=f7a51e24"></script>
+<script src="bausteine.js?v=f7a51e24"></script>
+<script src="raum.js?v=f7a51e24"></script>
+<script src="versuche-mechanik.js?v=f7a51e24"></script>
+<script src="versuche-wellen.js?v=f7a51e24"></script>
+<script src="versuche-felder.js?v=f7a51e24"></script>
+<script src="versuche-atome.js?v=f7a51e24"></script>
+<script src="klasse7.js?v=f7a51e24"></script>
+<script src="klasse7b.js?v=f7a51e24"></script>
+<script src="klasse8.js?v=f7a51e24"></script>
+<script src="klasse8b.js?v=f7a51e24"></script>
+<script src="klasse9.js?v=f7a51e24"></script>
+<script src="klasse9b.js?v=f7a51e24"></script>
+<script src="klasse10.js?v=f7a51e24"></script>
+<script src="klasse10b.js?v=f7a51e24"></script>
+<script src="klasse11.js?v=f7a51e24"></script>
+<script src="klasse11b.js?v=f7a51e24"></script>
+<script src="klasse12.js?v=f7a51e24"></script>
+<script src="klasse12b.js?v=f7a51e24"></script>
+<script src="klasse13.js?v=f7a51e24"></script>
+<script src="klasse13b.js?v=f7a51e24"></script>
+<script src="raumbilder.js?v=f7a51e24"></script>
+<script src="theorie.js?v=f7a51e24"></script>
+<script src="theorie2.js?v=f7a51e24"></script>
+<script src="unterricht.js?v=f7a51e24"></script>
+<script src="lehrplan.js?v=f7a51e24"></script>
+<script src="effekte.js?v=f7a51e24"></script>
+<script src="labor.js?v=f7a51e24"></script>
 </body>
 </html>

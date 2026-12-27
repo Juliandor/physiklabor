@@ -30,7 +30,7 @@ const klar = q => q.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 // Klammer davor und Satzzeichen danach bleiben an kurzen Formeln hängen
 // Zahl und Einheit bleiben in einer Zeile
 const einheit = q => q.replace(/(\d) (?=(?:[kMGmµnpfc]?(?:m|s|g|N|J|W|V|A|Ω|Hz|eV|T|C|F|H|Sv|Pa|K|l)|min|h|bar|%|°C|u|AE|pc)(?![A-Za-zäöüß]))/g, '$1\u00a0');
-const satz = t => t.split(/(\(?\$[^$]*\$[).,;:]*)/).map((q, i) => { if (!(i % 2)) return einheit(klar(q)); const [, a, f, e] = q.match(/^(\(?)\$([^$]*)\$(.*)$/), h = a + (tex(f) || `<i>${klar(f)}</i>`) + e; return (a || e) && f.length < 34 ? `<span class="fest">${h}</span>` : h; }).join('');
+const satz = t => t.split(/(\(?\$[^$]*\$[).,;:]*)/).map((q, i) => { if (!(i % 2)) return einheit(klar(q.replace(/ = (?=\S{1,7}(\s|$))/g, '\u00a0=\u00a0'))); const [, a, f, e] = q.match(/^(\(?)\$([^$]*)\$(.*)$/), h = a + (tex(f) || `<i>${klar(f)}</i>`) + e; return (a || e) && f.length < 34 ? `<span class="fest">${h}</span>` : h; }).join('');
 // Zu breite Gleichungen brechen vor einem Relationszeichen um, notfalls werden sie etwas kleiner gesetzt
 function passen() { for (const e of document.querySelectorAll('#herleitung [data-g]')) { e.style.fontSize = ''; if (e.dataset.um) { e.innerHTML = tex(e.dataset.g, 1) || klar(e.dataset.g); delete e.dataset.um; } if (e.scrollWidth <= e.clientWidth) continue; const h = tex('\\displaystyle ' + e.dataset.g); if (!h) continue; e.innerHTML = h; e.dataset.um = 1; if (e.scrollWidth > e.clientWidth) e.style.fontSize = Math.max(.8, e.clientWidth / e.scrollWidth - .01) + 'em'; } }
 let passenbald; addEventListener('resize', () => { clearTimeout(passenbald); passenbald = setTimeout(passen, 150); }); document.fonts?.ready.then(passen);
@@ -50,7 +50,7 @@ function palette(f, druck) {
     const n = q => misch(NACHT, '#e2ecff', q), T = { dunkel: 1, auf: '#05070f', bg: NACHT, tief: '#02030a', ink: '#f3f7ff', hi: n(.26), aufHi: '#ffffff', kante: '#f3f7ff', matt: n(.7), grau: n(.3), stahl: n(.58), balken: n(.72), erde: n(.07), netz: '#4fb3ad', rot: '#ff6d5a', blau: '#6fb6ff', gruen: '#4fd8b0', gelb: '#ffb648', licht: '#ffe3a1', schein: '#ffcf6b', wasser: '#2b7f9e', lo: '#3f7fe0', wm: NACHT, top: '#a6f3e6', akz: FELD[f] };
     T.leucht = new Set([T.rot, T.blau, T.gruen, T.gelb, T.licht, T.schein, T.akz, T.top]); return T; })();
 }
-const PAPIER = [{ bg: '#ffffff', ink: '#111111', matt: '#595959', fein: '#fbe3d3', halb: '#f4c3a3', grob: '#e59a6b' }, { bg: '#0a0f1c', ink: '#f3f7ff', matt: '#b3bdd1', fein: '#10232b', halb: '#17343c', grob: '#2a5a60' }];
+const PAPIER = [{ bg: '#ffffff', ink: '#111111', matt: '#595959', fein: '#fbe3d3', halb: '#f4c3a3', grob: '#e59a6b' }, { bg: '#13161d', ink: '#f3f7ff', matt: '#b3bdd1', fein: '#1a2830', halb: '#17343c', grob: '#2a5a60' }];
 function faerben() { const a = document.documentElement.dataset.theme; dunkel = !!(a ? a === 'dark' : nacht.matches); if (V) thema = palette(GEBIET[V.id]); neuZeichnen = true; if (V) legende(); for (const k of karten) k.frisch = false; malen(); if (V) punktBild(); }
 nacht.addEventListener('change', () => faerben()); new MutationObserver(() => faerben()).observe(document.documentElement, { attributeFilter: ['data-theme'] });
 
@@ -272,16 +272,25 @@ function karteMalen(k) {
   if (k.tr) { const x = g.c, p = palette(k.f); x.save(); x.scale(w / 640, h / 400); tropfen.pfad(x, k.tr, 2.6); x.fillStyle = p.akz; x.fill(); tropfen.pfad(x, k.tr, 0); x.clip(); x.fillStyle = NACHT; x.fillRect(0, 0, 640, 400); x.scale(640 / w, 400 / h); g.neu(w, h, p, [640, 400]); k.v.draw(g, k.s, k.P); g.fertig(); x.restore(); }
 }
 let malt = 0; function malen() { if (malt) return; const nah = karten.find(k => k.da && !k.frisch), k = nah ?? karten.find(k => !k.frisch); if (!k) return; malt = setTimeout(() => { malt = 0; if (k.c.isConnected) { if (!k.s) vorbereiten(k); karteMalen(k); } else k.frisch = true; malen(); }, nah ? 0 : 60); }
-// Es laufen die erste Zeichnung jedes sichtbaren Lernbereichs und die unter dem Zeiger
+// Es laufen das Bild der Übersicht, die vordere Karte der Walze und die Karte unter dem Zeiger
 let lebend = null; function lebt(k, dt) {
   if (!k.s || k.v.still && !k.v.lebt) return; if (k.s.done) { k.ruhe = (k.ruhe ?? 0) + dt; if (k.ruhe > 1.2) { k.ruhe = 0; const a = k.s; k.s = { t: 0 }; k.v.init(k.s, k.P, a); k.s.t ||= 0; } else return; } else k.v.step(k.s, k.P, dt * ratenwert(k.v, k.s, k.P)); karteMalen(k); return true;
 }
 const beleben = dt => { if (ruhig.matches) return; for (const k of karten) { const naß = k.tr && k.s; if (naß && !tropfen.schritt(k.tr, dt)) k.tr = null; if (!((k === lebend || (k.leit || k.vorn) && k.offen) && lebt(k, dt)) && naß) karteMalen(k); } };
 const buehnen = new IntersectionObserver(l => { for (const e of l) { const k = karten.find(k => k.c === e.target); if (k) k.offen = e.isIntersecting; } }, { threshold: .35 });
-function karte(id, zusatz, f, leit) {
-  const v = VERSUCHE.find(v => v.id === id), c = el('canvas', { 'aria-hidden': 'true', className: 'f-' + (f ?? GEBIET[id]) }), k = { v, c, f: f ?? GEBIET[id], leit }; karten.push(k); sicht.observe(c); if (leit) buehnen.observe(c);
-  const an = () => { lebend = k; }, aus = () => { if (lebend === k) lebend = null; if (k.tr) k.tr.da = false; }, ueber = e => { if (e.pointerType !== 'mouse' || e.buttons || !v.raum || ruhig.matches || !GL3.da()) return; const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 640, y = (e.clientY - r.top) / r.height * 400; if (y > 400) { if (k.tr) k.tr.da = false; return; } if (k.tr) { k.tr.m = [x, y]; k.tr.da = true; } else k.tr = tropfen.neu(x, y); };
-  return el('a', { className: 'karte', href: '#' + id, on: { pointerenter: an, pointermove: ueber, pointerleave: aus, focus: an, blur: aus } }, c, el('b', {}, v.n.replace(/beugungsröhre|datierung|übertragung/, '\u00ad$&')), ...(zusatz ? [el('small', {}, zusatz)] : []));
+const trennbar = n => n.replace(/beugungsröhre|datierung|übertragung/, '\u00ad$&');
+function karte(id, leit) {
+  const v = VERSUCHE.find(v => v.id === id), c = el('canvas', { 'aria-hidden': 'true' }), k = { v, c, f: GEBIET[id], leit }; karten.push(k); sicht.observe(c); if (leit) buehnen.observe(c);
+  const an = () => { lebend = k; }, aus = () => { if (lebend === k) lebend = null; if (k.tr) k.tr.da = false; }, ueber = e => { if (e.pointerType !== 'mouse' || e.buttons || !k.v.raum || ruhig.matches || !GL3.da()) return; const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 640, y = (e.clientY - r.top) / r.height * 400; if (y > 400) { if (k.tr) k.tr.da = false; return; } if (k.tr) { k.tr.m = [x, y]; k.tr.da = true; } else k.tr = tropfen.neu(x, y); };
+  return el('a', { className: 'karte', href: '#' + id, on: { pointerenter: an, pointermove: ueber, pointerleave: aus, focus: an, blur: aus } }, c, el('b', {}, trennbar(v.n)));
+}
+// Links alle Themen als Verzeichnis, rechts ein einziges laufendes Bild. Es zeigt das Thema, auf das man gerade deutet.
+// Ein Lernbereich ist [Nummer, Name, [[Thema, [[id, Zusatz], ...]], ...]], bei der Suche ohne Nummer und Name
+function verzeichnis(bereiche, erstes) {
+  const bild = karte(erstes, true), k = karten.at(-1), b = bild.lastChild, frage = el('span'), links = []; bild.classList.add('tafel'); bild.append(' ', frage); let uhr;
+  const zeige = id => { clearTimeout(uhr); for (const a of links) a.classList.toggle('gezeigt', a.hash === '#' + id); frage.textContent = VERSUCHE.find(v => v.id === id).q; if (k.v.id === id) return; Object.assign(k, { v: VERSUCHE.find(v => v.id === id), f: GEBIET[id], s: null, tr: null, frisch: false }); bild.href = '#' + id; b.textContent = trennbar(k.v.n); vorbereiten(k); karteMalen(k); };
+  const themen = gruppen => el('div', { className: 'themen' }, ...gruppen.map(([n, l]) => el('section', { className: 'thema' }, el('h3', {}, n), el('ul', {}, ...l.map(([id, zusatz]) => { const a = el('a', { href: '#' + id, on: { pointerenter: e => { clearTimeout(uhr); if (e.pointerType === 'mouse') uhr = setTimeout(zeige, 90, id); }, pointerleave: () => clearTimeout(uhr), focus: () => zeige(id), click: () => zeige(id) } }, trennbar(VERSUCHE.find(v => v.id === id).n), ...(zusatz ? [' ', el('small', {}, zusatz)] : [])); links.push(a); return el('li', {}, a); })))));
+  $('bereiche').replaceChildren(bild, el('div', { className: 'verzeichnis' }, ...bereiche.map(([nr, n, g]) => el('section', { className: 'bereich', id: nr ? 'lb-' + nr : '' }, ...(nr ? [el('h2', {}, el('span', {}, nr), el('span', {}, n))] : []), themen(g))))); zeige(erstes);
 }
 const leeren = () => { for (const k of karten) { sicht.unobserve(k.c); buehnen.unobserve(k.c); } karten = []; lebend = null; };
 
@@ -294,32 +303,30 @@ $('kleinhin').onclick = () => { $('titel').scrollIntoView(gleiten()); if (cv.tab
 
 // ---------- Übersicht ----------
 const liste = b => b.v.split(' ').map(t => { const id = t.replace(/\*$/, ''); return { id, ea: t.endsWith('*') }; }).filter(q => VERSUCHE.some(v => v.id === q.id));
-// Farbe eines Lernbereichs: das Teilgebiet, aus dem die meisten Animationen kommen
-const tafelfarbe = l => { const n = {}; for (const q of l) n[GEBIET[q.id]] = (n[GEBIET[q.id]] ?? 0) + 1; return Object.keys(n).sort((a, b) => n[b] - n[a])[0]; };
 const zahlwort = n => n === 1 ? '1 Animation' : `${n} Animationen`, gleiten = () => ({ behavior: ruhig.matches ? 'auto' : 'smooth' });
-// Ein Unterrichtsthema: Name über seinen Tafeln, so breit wie die Zahl der Tafeln
-const thema1 = (n, k) => el('section', { className: 'thema n' + Math.min(k.length, 5) }, el('h3', {}, n), el('div', { className: 'karten' }, ...k));
 $('klassen').append(el('span', {}, 'Klasse'), ...LEHRPLAN.map(k => el('a', { href: '#klasse-' + k.k, 'aria-label': 'Klasse ' + k.k }, String(k.k))));
-function kopf() { for (const a of $('klassen').querySelectorAll('a')) a.hash === '#klasse-' + lager.kl ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'); }
+// Der Kringel um die gewählte Klasse, von Hand gezeichnet
+for (const a of $('klassen').querySelectorAll('a')) a.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 60 44" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M41 4.500C27-.5 7 5 3.500 19 0 33 14 42.500 31 42 48 41.500 58.500 32 57.500 20 56.500 8 43 1.500 25 3.500"/></svg>');
+function kopf(suche) { for (const a of $('klassen').querySelectorAll('a')) { const an = !suche && a.hash === '#klasse-' + lager.kl; a.classList.toggle('frisch', an && !a.hasAttribute('aria-current')); an ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'); } }
 function uebersicht(kl) {
-  V = null; laeuft = false; if (kl) lager.kl = kl; lager.id = ''; leeren(); kopf(); $('versuch').hidden = true; $('uebersicht').hidden = false; document.body.classList.add('ueb'); const such = $('suche').value.trim().toLowerCase();
+  const war = V?.id; V = null; laeuft = false; if (kl) lager.kl = kl; lager.id = ''; leeren(); const such = $('suche').value.trim().toLowerCase(); kopf(such); $('versuch').hidden = true; $('uebersicht').hidden = false; document.body.classList.add('ueb');
   if (such) {
     const w = such.split(/\s+/), t = VERSUCHE.filter(v => { const wo = LEHRPLAN.flatMap(k => k.lb.filter(b => liste(b).some(q => q.id === v.id)).map(b => b.n + ' ' + b.t)).join(' '), a = (v.n + ' ' + (v.alt ?? '') + ' ' + v.q + ' ' + THEORIE[v.id].u.replace(/\$/g, '') + ' ' + v.p.map(p => p.n).join(' ') + ' ' + wo).toLowerCase(); return w.every(x => a.includes(x)); }).sort((a, b) => b.n.toLowerCase().includes(such) - a.n.toLowerCase().includes(such));
-    document.title = 'Suche im Physiklabor'; $('sprung').hidden = true; $('kopfzeile').className = ''; $('klassentitel').textContent = `Suche nach „${$('suche').value.trim()}“`; $('klassentext').textContent = t.length ? zahlwort(t.length) + ' aus allen Klassen' : 'Nichts gefunden. Versuche ein kürzeres Wort, zum Beispiel „Strom“ oder „Welle“.';
-    $('bereiche').replaceChildren(el('div', { className: 'themen treffer' }, ...Object.keys(FELD).map(f => [f, t.filter(v => GEBIET[v.id] === f)]).filter(q => q[1].length).sort((a, b) => t.indexOf(a[1][0]) - t.indexOf(b[1][0])).map(([f, l]) => thema1(GEBIETE[f], l.map(v => karte(v.id, 'Klasse ' + LEHRPLAN.filter(k => k.lb.some(b => liste(b).some(q => q.id === v.id))).map(k => k.k).join(', ')))))));
+    document.title = 'Suche im Physiklabor'; $('klassentitel').className = ''; $('klassentitel').textContent = `Suche nach „${$('suche').value.trim()}“`; $('klassentext').textContent = t.length ? zahlwort(t.length) + ' aus allen Klassen' : 'Nichts gefunden. Versuche ein kürzeres Wort, zum Beispiel „Strom“ oder „Welle“.';
+    const g = Object.keys(FELD).map(f => [f, t.filter(v => GEBIET[v.id] === f)]).filter(q => q[1].length).sort((a, b) => t.indexOf(a[1][0]) - t.indexOf(b[1][0])).map(([f, l]) => [GEBIETE[f], l.map(v => [v.id, 'Klasse ' + LEHRPLAN.filter(k => k.lb.some(b => liste(b).some(q => q.id === v.id))).map(k => k.k).join(', ')])]);
+    if (t.length) verzeichnis([['', '', g]], g[0][1][0][0]); else $('bereiche').replaceChildren();
   } else {
-    const k = LEHRPLAN.find(k => k.k === lager.kl); document.title = `Physik Klasse ${k.k}, Physiklabor`; $('kopfzeile').className = 'nurton'; $('klassentitel').textContent = 'Klasse ' + k.k; $('klassentext').textContent = '';
-    $('sprung').hidden = false; $('sprung').replaceChildren(...k.lb.map(b => el('a', { href: `#klasse-${k.k}/${b.nr}`, className: 'f-' + tafelfarbe(liste(b)) }, b.kurz ?? b.n)));
-    $('bereiche').replaceChildren(...k.lb.map(b => el('section', { className: 'bereich', id: 'lb-' + b.nr }, el('div', { className: `band grund f-${tafelfarbe(liste(b))}` }, el('h2', {}, b.nr + ' ' + b.n)),
-      el('div', { className: 'themen' }, ...b.th.map(([n, v], j) => thema1(n, liste({ v }).map((q, i) => karte(q.id, q.ea ? 'nur erhöhtes Anforderungsniveau' : '', null, !i && !j))))))));
+    const k = LEHRPLAN.find(k => k.k === lager.kl); document.title = `Physik Klasse ${k.k}, Physiklabor`; $('klassentitel').className = 'nurton'; $('klassentitel').textContent = 'Klasse ' + k.k; $('klassentext').textContent = k.text;
+    // Als Erstes ist das Thema zu sehen, aus dem man gerade kommt, sonst das erste räumliche
+    const alle = k.lb.flatMap(liste); verzeichnis(k.lb.map(b => [b.nr, b.n, b.th.map(([n, v]) => [n, liste({ v }).map(q => [q.id, q.ea ? 'erhöhtes Niveau' : ''])])]), (alle.find(q => q.id === war) ?? alle.find(q => VERSUCHE.find(v => v.id === q.id).raum) ?? alle[0]).id);
   }
   sichern();
 }
 $('suche').oninput = () => uebersicht(); $('marke').onclick = () => { $('suche').value = ''; };
 
 // Aufgabe vorn, Lösung auf der Rückseite. Die abgewandte Seite ist für Tastatur und Vorleser gesperrt
-function wendekarte(a, b) {
-  const hin = el('button', { type: 'button', on: { click: () => um(true) } }, 'Lösung'), her = el('button', { type: 'button', on: { click: () => um(false) } }, 'Zurück zur Aufgabe'), v = el('div', {}, a[0], el('div', { className: 'reihe' }, hin, ...a.slice(1))), h = el('div', { inert: true }, ...b, el('div', { className: 'reihe' }, her)), w = el('div', { className: 'wende' }, v, h);
+function wendekarte(nr, a, b) {
+  const hin = el('button', { type: 'button', on: { click: () => um(true) } }, 'Lösung'), her = el('button', { type: 'button', on: { click: () => um(false) } }, 'Zurück zur Aufgabe'), v = el('div', {}, el('h3', {}, 'Aufgabe ' + nr), a[0], el('div', { className: 'reihe' }, hin, ...a.slice(1))), h = el('div', { inert: true }, ...b, el('div', { className: 'reihe' }, her)), w = el('div', { className: 'wende' }, v, h);
   function um(q) { w.classList.toggle('um', q); v.inert = q; h.inert = !q; (q ? her : hin).focus({ preventScroll: true }); } return el('li', {}, w);
 }
 
@@ -333,7 +340,7 @@ function waehle(id) {
   document.title = V.n + ', Physiklabor'; $('frage').textContent = V.q; $('zurueckzu').textContent = kl ? `Klasse ${kl.k}, ${lb.kurz ?? lb.n}` : 'Übersicht'; $('zurueckzu').href = '#klasse-' + lager.kl + (lb ? '/' + lb.nr : '');
   $('lauf').hidden = !!V.still; $('ton').hidden = !(V.ton || V.klang); reglerBauen(); grafWahl(); tabelle(); knopf(); auswertung(); groesse(cv, 'b');
   $('tipps').replaceChildren(...V.tips.map(([t, o]) => el('button', { type: 'button', on: { click: () => stelle(o) } }, t)));
-  const u = UNTERRICHT[id]; $('merke').className = 'merke grund f-' + GEBIET[id]; $('merksatz').innerHTML = satz(u.merk.replace(/\\frac/g, '\\dfrac')); $('aufgaben').replaceChildren(...u.a.map(([a, l, o, wo]) => { const p = el('p'), d = el('p'); p.innerHTML = satz(a); d.innerHTML = satz(l); return wendekarte([p, ...(o ? [el('button', { type: 'button', className: 'nach', on: { click: () => { stelle(o); if (wo) zeigeWert(wo); } } }, 'In der Animation nachprüfen')] : [])], [el('h3', {}, 'Lösung'), d]); }));
+  const u = UNTERRICHT[id]; $('merksatz').innerHTML = satz(u.merk.replace(/\\frac/g, '\\dfrac')); $('aufgaben').replaceChildren(...u.a.map(([a, l, o, wo], i) => { const p = el('p'), d = el('p'); p.innerHTML = satz(a); d.innerHTML = satz(l); return wendekarte(i + 1, [p, ...(o ? [el('button', { type: 'button', className: 'nach', on: { click: () => { stelle(o); if (wo) zeigeWert(wo); } } }, 'In der Animation nachprüfen')] : [])], [el('h3', {}, 'Lösung'), d]); }));
   $('formeln').innerHTML = V.f.map(([a, b]) => `<div><dt>${a}</dt><dd>${formelHtml(b)}</dd></div>`).join(''); $('kernformeln').hidden = !V.f.length; $('grenzen').hidden = !V.m; $('herleitung').innerHTML = THEORIE[id].s.map(([t, g]) => `<p>${satz(t)}</p>` + (g ? `<div class="gl"><div>${absatz(g).map(q => `<div data-g="${klar(q).replace(/"/g, '&quot;')}">${tex(q, 1) || klar(q)}</div>`).join('')}</div></div>` : '')).join('');
   // Weiter geht es in der Reihenfolge des Lehrplans, am Ende eines Lernbereichs von vorn
   const alle = lb ? [...new Map(liste(lb).map(q => [q.id, q])).values()] : [], danach = kl ? kl.lb.flatMap(b => b === lb ? alle : liste(b)) : [], n = danach[danach.findIndex(q => q.id === id) + 1];
@@ -359,7 +366,7 @@ function weg() {
 let sprung = null; addEventListener('click', e => { const a = e.target.closest?.('a[href^="#"]'); sprung = a && !e.defaultPrevented && !e.button && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) ? { a, t: performance.now() } : null; });
 addEventListener('hashchange', () => {
   const f = sprung, R = document.documentElement, war = V?.id, ziel = VERSUCHE.some(v => '#' + v.id === location.hash.split('?')[0]); sprung = null; if (!f || performance.now() - f.t > 800 || ruhig.matches || !document.startViewTransition || !ziel && !V) return void weg();
-  const feld = cv.parentElement, da = e => { const r = e.getBoundingClientRect(); return r.width && r.bottom > 60 && r.top < innerHeight - 60; }, name = (e, n) => e?.style.setProperty('view-transition-name', n), alt = f.a.querySelector('canvas') ?? (da(feld) ? feld : null), r = (alt ?? f.a).getBoundingClientRect(); let neu = null;
+  const feld = cv.parentElement, da = e => { const r = e.getBoundingClientRect(); return r.width && r.bottom > 60 && r.top < innerHeight - 60; }, name = (e, n) => e?.style.setProperty('view-transition-name', n), tafel = f.a.closest('#bereiche')?.querySelector('.tafel canvas'), alt = f.a.querySelector('canvas') ?? (tafel && da(tafel) ? tafel : da(feld) ? feld : null), r = (alt ?? f.a).getBoundingClientRect(); let neu = null;
   R.dataset.flug = ziel ? 'hinein' : 'hinaus'; R.style.setProperty('--fx', r.x + r.width / 2 + 'px'); R.style.setProperty('--fy', r.y + r.height / 2 + 'px'); name(alt, 'flug');
   const t = document.startViewTransition(() => { name(alt, ''); weg(); geist.takt(false, geistDa()); if (V) { fahre(GERADE, 0); malenGross(); neu = feld; } else { const k = karten.find(k => k.v.id === war && da(k.c)); if (k) { if (!k.s) vorbereiten(k); karteMalen(k); neu = k.c; } } name(neu, 'flug'); });
   t.ready.catch(() => {}); t.finished.catch(() => {}).finally(() => { name(neu, ''); delete R.dataset.flug; });
