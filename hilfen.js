@@ -62,7 +62,7 @@ function schritt(spanne, n) {
 const stellen = st => Math.max(0, -Math.floor(Math.log10(st) + 1e-9));
 
 // ---------- Zeichenhilfe ----------
-const SANS = 'Archivo, "Helvetica Neue", Arial, sans-serif', SERIF = 'KaTeX_Main, "Times New Roman", serif', KURSIV = 'KaTeX_Math, "Times New Roman", serif';
+const SANS = 'Jost, Futura, "Century Gothic", sans-serif', SERIF = 'KaTeX_Main, "Times New Roman", serif', KURSIV = 'KaTeX_Math, "Times New Roman", serif';
 // Strichstärken wie in technischen Zeichnungen: fein bei Linien, unverändert bei Flächen
 const feinw = w => w <= 4 ? .4 + .7 * w : w < 8 ? 3.2 + (w - 4) * 1.2 : w;
 class Stift {

@@ -30,7 +30,7 @@ const klar = q => q.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 // Klammer davor und Satzzeichen danach bleiben an kurzen Formeln hängen
 // Zahl und Einheit bleiben in einer Zeile
 const einheit = q => q.replace(/(\d) (?=(?:[kMGmµnpfc]?(?:m|s|g|N|J|W|V|A|Ω|Hz|eV|T|C|F|H|Sv|Pa|K|l)|min|h|bar|%|°C|u|AE|pc)(?![A-Za-zäöüß]))/g, '$1\u00a0');
-const satz = t => t.split(/(\(?\$[^$]*\$[).,;:]*)/).map((q, i) => { if (!(i % 2)) return einheit(klar(q.replace(/ = (?=\S{1,7}(\s|$))/g, '\u00a0=\u00a0'))); const [, a, f, e] = q.match(/^(\(?)\$([^$]*)\$(.*)$/), h = a + (tex(f) || `<i>${klar(f)}</i>`) + e; return (a || e) && f.length < 34 ? `<span class="fest">${h}</span>` : h; }).join('');
+const satz = t => t.split(/(\(?\$[^$]*\$[).,;:]*)/).map((q, i) => { if (!(i % 2)) return einheit(klar(q.replace(/ = (?=\S{1,7}(\s|$))/g, '\u00a0=\u00a0').replace(/°\)/g, '°\u2009)'))); const [, a, f, e] = q.match(/^(\(?)\$([^$]*)\$(.*)$/), h = a + (tex(f) || `<i>${klar(f)}</i>`) + e; return (a || e) && f.length < 34 ? `<span class="fest">${h}</span>` : h; }).join('');
 // Zu breite Gleichungen brechen vor einem Relationszeichen um, notfalls werden sie etwas kleiner gesetzt
 function passen() { for (const e of document.querySelectorAll('#herleitung [data-g]')) { e.style.fontSize = ''; if (e.dataset.um) { e.innerHTML = tex(e.dataset.g, 1) || klar(e.dataset.g); delete e.dataset.um; } if (e.scrollWidth <= e.clientWidth) continue; const h = tex('\\displaystyle ' + e.dataset.g); if (!h) continue; e.innerHTML = h; e.dataset.um = 1; if (e.scrollWidth > e.clientWidth) e.style.fontSize = Math.max(.8, e.clientWidth / e.scrollWidth - .01) + 'em'; } }
 let passenbald; addEventListener('resize', () => { clearTimeout(passenbald); passenbald = setTimeout(passen, 150); }); document.fonts?.ready.then(passen);
@@ -42,15 +42,30 @@ let V, P, s, laeuft = false, neuZeichnen = true, dunkel = false, thema, gi = 0, 
 
 // ---------- Farben ----------
 // Farben tragen im Bild eine Bedeutung: rot = Plus oder Nordpol, blau = Minus oder Elektron, grün = Südpol, gelb = Licht
-// Auf dem Schirm sind alle Tafeln blauschwarz, das Arbeitsblatt bleibt weiß. Kennfarbe je Teilgebiet, dieselben Werte stehen in labor.css
-const NACHT = '#05070f', FELD = { mech: '#ffbe5c', strom: '#7fe0a4', waerme: '#ff9068', welle: '#62d6cd', atom: '#b7a1ff', optik: '#8fc9ff' }, saetze = {};
+// Sieben Klassen, sieben Spektralfarben: Klasse 7 langwellig (rot), Klasse 13 kurzwellig (violett). Das Arbeitsblatt bleibt weiß.
+// nacht: Grund der Bilder, akz: Schrift darauf, papier: Grund zum Lesen (hell, dunkel), druck: Schrift darauf, netz: Millimeterpapier (hell, dunkel)
+const WELT = {
+  7: { nacht: '#370711', akz: '#feb4b5', papier: ['#fef3f3', '#43171d'], druck: '#7d222d', netz: [['#f9dfdf', '#f0c5c5', '#de9495'], ['#3b1e1f', '#492829', '#6f4142']] },
+  8: { nacht: '#350f01', akz: '#feb898', papier: ['#fff3ee', '#3f1e11'], druck: '#772e00', netz: [['#f7e1d7', '#eec7b6', '#db997b'], ['#3a2014', '#482a1d', '#6e4431']] },
+  9: { nacht: '#2c1a00', akz: '#f2c26f', papier: ['#fbf5ec', '#382609'], druck: '#5f4200', netz: [['#f0e5d2', '#e3cead', '#c9a567'], ['#33250b', '#403012', '#624c23']] },
+  10: { nacht: '#002513', akz: '#8fe0a5', papier: ['#eff9f1', '#103120'], druck: '#005729', netz: [['#d9ecdd', '#badbc1', '#7fbc8f'], ['#152e1c', '#1e3a26', '#335a3e']] },
+  11: { nacht: '#002327', akz: '#5de1e8', papier: ['#ecf9f9', '#013135'], druck: '#035256', netz: [['#d2ecee', '#abdbde', '#5dbcc1'], ['#022e30', '#083a3d', '#165a5e']] },
+  12: { nacht: '#06193f', akz: '#adccff', papier: ['#f1f6fe', '#142649'], druck: '#1a448a', netz: [['#dce7fa', '#bed2f3', '#8aace4'], ['#1a283e', '#24334c', '#3b5074']] },
+  13: { nacht: '#220f3b', akz: '#d6bcff', papier: ['#f7f4fe', '#2e1d46'], druck: '#55327e', netz: [['#e9e2f6', '#d7caed', '#b59edb'], ['#2c223a', '#382d48', '#56476e']] }
+};
+let W = WELT[11], NACHT = W.nacht;
+function welt(kl) {
+  W = WELT[kl] ?? WELT[11]; NACHT = W.nacht; const r = document.documentElement.style; for (const [n, v] of [['nacht', W.nacht], ['akz', W.akz], ['papier', `light-dark(${W.papier})`], ['druck', `light-dark(${W.druck}, ${W.akz})`], ['x', (kl - 6.5) / 7 * 100 + '%']]) r.setProperty('--' + n, v);
+}
+// Kennfarbe je Teilgebiet in den Bildern
+const FELD = { mech: '#ffbe5c', strom: '#7fe0a4', waerme: '#ff9068', welle: '#62d6cd', atom: '#b7a1ff', optik: '#8fc9ff' }, saetze = {};
 function palette(f, druck) {
-  return saetze[f + !!druck] ??= (() => { const bg = druck ? '#ffffff' : NACHT, m = t => misch(bg, druck ? '#000000' : '#e2ecff', t);
+  return saetze[f + NACHT + !!druck] ??= (() => { const bg = druck ? '#ffffff' : NACHT, m = t => misch(bg, druck ? '#000000' : '#e2ecff', t);
     if (druck && f !== 'optik') return { dunkel: 0, auf: '#ffffff', bg, ink: '#111111', hi: '#ffffff', aufHi: '#111111', kante: '#111111', matt: m(.66), grau: m(.2), stahl: '#4a4a4a', erde: m(.08), rot: '#c4221a', blau: '#174a9e', gruen: '#17733f', gelb: '#d96f00', licht: '#ffe27a', schein: '#fff27a', wasser: '#8ec5ea', lo: '#174a9e', wm: bg, top: '#c4221a', akz: '#174a9e' };
     const n = q => misch(NACHT, '#e2ecff', q), T = { dunkel: 1, auf: '#05070f', bg: NACHT, tief: '#02030a', ink: '#f3f7ff', hi: n(.26), aufHi: '#ffffff', kante: '#f3f7ff', matt: n(.7), grau: n(.3), stahl: n(.58), balken: n(.72), erde: n(.07), netz: '#4fb3ad', rot: '#ff6d5a', blau: '#6fb6ff', gruen: '#4fd8b0', gelb: '#ffb648', licht: '#ffe3a1', schein: '#ffcf6b', wasser: '#2b7f9e', lo: '#3f7fe0', wm: NACHT, top: '#a6f3e6', akz: FELD[f] };
     T.leucht = new Set([T.rot, T.blau, T.gruen, T.gelb, T.licht, T.schein, T.akz, T.top]); return T; })();
 }
-const PAPIER = [{ bg: '#ffffff', ink: '#111111', matt: '#595959', fein: '#fbe3d3', halb: '#f4c3a3', grob: '#e59a6b' }, { bg: '#13161d', ink: '#f3f7ff', matt: '#b3bdd1', fein: '#1a2830', halb: '#17343c', grob: '#2a5a60' }];
+const papierfarben = () => { const [fein, halb, grob] = W.netz[+dunkel]; return { bg: W.papier[+dunkel], ink: dunkel ? '#f5f6fa' : '#16181d', matt: dunkel ? '#b9bec9' : '#50555f', fein, halb, grob }; };
 function faerben() { const a = document.documentElement.dataset.theme; dunkel = !!(a ? a === 'dark' : nacht.matches); if (V) thema = palette(GEBIET[V.id]); neuZeichnen = true; if (V) legende(); for (const k of karten) k.frisch = false; malen(); if (V) punktBild(); }
 nacht.addEventListener('change', () => faerben()); new MutationObserver(() => faerben()).observe(document.documentElement, { attributeFilter: ['data-theme'] });
 
@@ -62,7 +77,7 @@ const grund = v => ({ ...Object.fromEntries(v.p.filter(p => !p.lies).map(p => [p
 const cv = $('bild'), st = new Stift(cv.getContext('2d')), gc = $('graf'), gs = new Stift(gc.getContext('2d')), mc = $('punkte'), ms = new Stift(mc.getContext('2d')), mass = { b: [0, 0], g: [0, 0], m: [0, 0] };
 function groesse(c, k) { const r = c.parentElement.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2), w = Math.round(r.width), h = Math.round(r.height); if (!w || !h) return; mass[k] = [w, h]; c.width = w * d; c.height = h * d; c.getContext('2d').setTransform(d, 0, 0, d, 0, 0); neuZeichnen = true; }
 const wacht = new ResizeObserver(() => { groesse(cv, 'b'); groesse(gc, 'g'); groesse(mc, 'm'); if (V) punktBild(); }); for (const c of [cv, gc, mc]) wacht.observe(c.parentElement);
-Promise.all(['italic 19px KaTeX_Math', '19px KaTeX_Main', '400 14px Archivo', '600 14px Archivo'].map(f => document.fonts.load(f, 'Fxλ1'))).catch(() => {}).then(() => { neuZeichnen = true; for (const k of karten) k.frisch = false; malen(); });
+Promise.all(['italic 19px KaTeX_Math', '19px KaTeX_Main', '300 14px Jost', '400 14px Jost', '600 14px Jost'].map(f => document.fonts.load(f, 'Fxλ1'))).catch(() => {}).then(() => { neuZeichnen = true; for (const k of karten) k.frisch = false; malen(); });
 
 // ---------- Ablauf ----------
 const zGraf = () => V.gr.filter(g => g.y);
@@ -135,7 +150,7 @@ function werte() {
 }
 
 // ---------- Diagramm ----------
-const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), farbe = i => (dunkel ? ['#8ab6ff', '#ffffff', '#63d39d'] : ['#173fa3', '#111111', '#0d7a4b'])[i], STRICH = [[], [9, 5], [2, 5]];
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), farbe = i => { const gr = W === WELT[10] || W === WELT[11]; return (dunkel ? [W.akz, '#ffffff', gr ? '#ffb27a' : '#63d39d'] : [W.druck, '#16181d', gr ? '#a63f10' : '#0d7a4b'])[i]; }, STRICH = [[], [9, 5], [2, 5]];
 function grafWahl() {
   if (!V.gr.length) return; gi = Math.min(gi, V.gr.length - 1); const g = V.gr[gi]; $('grafname').textContent = V.gr.length > 1 ? '' : g.n; kurveCache = null; neuZeichnen = true;
   $('grafwahl').replaceChildren(...(V.gr.length > 1 ? V.gr.map((g, i) => el('button', { type: 'button', 'aria-pressed': i === gi, on: { click: () => { gi = i; grafWahl(); } } }, g.n)) : []));
@@ -155,7 +170,7 @@ function papier(g, w, h, T, xr, yr, oben, unten) {
   g.text(oben, L + 12, 13, { al: 'left', s: 15, b: 600 }); g.text(unten, R, h - 11, { al: 'right', s: 15, b: 600 }); return { L, R, O, U, X, Y };
 }
 function grafik() {
-  const [w, h] = mass.g; if (!w) return; const G = V.gr[gi], T = PAPIER[+dunkel]; gs.neu(w, h, T); const g = gs, matt = T.matt;
+  const [w, h] = mass.g; if (!w) return; const G = V.gr[gi], T = papierfarben(); gs.neu(w, h, T); const g = gs, matt = T.matt;
   let xr, yr, reihen, m = null, balken = null, xn, xu;
   if (G.y) {
     const i = zGraf().indexOf(G), F = fenster(), t1 = Math.max(F, s.t); xr = [V.einmal ? 0 : Math.max(0, t1 - F), t1]; yr = [...hist.sp[i]]; reihen = G.y.map(([n], j) => ({ n, p: hist.t.map((t, k) => [t, hist.y[i][j][k]]) })); xn = 'Zeit'; xu = V.tu ?? 's';
@@ -240,7 +255,7 @@ function punkteWaehlen() {
 }
 function punktBild() {
   const [w, h] = mass.m; if (!w || $('t-punkte').hidden || $('t-mess').hidden) return; const M = lager.M[V.id] ?? [], nx = $('achse-x').value, ny = $('achse-y').value, X0 = werteVon(M, nx), Y0 = werteVon(M, ny), p = X0.map((x, i) => [x, Y0[i]]).filter(q => q.every(v => typeof v === 'number' && isFinite(v))); if (p.length < 2) return;
-  const T = PAPIER[+dunkel], n = p.length, sum = f => p.reduce((a, q) => a + f(q), 0), mx = sum(q => q[0]) / n, my = sum(q => q[1]) / n, null1 = $('ursprung').checked, qx = null1 ? sum(q => q[0] ** 2) : sum(q => (q[0] - mx) ** 2), m = qx ? (null1 ? sum(q => q[0] * q[1]) : sum(q => (q[0] - mx) * (q[1] - my))) / qx : NaN, t = null1 ? 0 : my - m * mx, sp = l => { const a = Math.min(0, ...l), b = Math.max(0, ...l), r = (b - a) * .06; return [a && a - r, b && b + r]; };
+  const T = papierfarben(), n = p.length, sum = f => p.reduce((a, q) => a + f(q), 0), mx = sum(q => q[0]) / n, my = sum(q => q[1]) / n, null1 = $('ursprung').checked, qx = null1 ? sum(q => q[0] ** 2) : sum(q => (q[0] - mx) ** 2), m = qx ? (null1 ? sum(q => q[0] * q[1]) : sum(q => (q[0] - mx) * (q[1] - my))) / qx : NaN, t = null1 ? 0 : my - m * mx, sp = l => { const a = Math.min(0, ...l), b = Math.max(0, ...l), r = (b - a) * .06; return [a && a - r, b && b + r]; };
   ms.neu(w, h, T); const { L, R, O, U, X, Y } = papier(ms, w, h, T, sp(p.map(q => q[0])), sp(p.map(q => q[1])), ny, nx), c = ms.c;
   if (isFinite(m)) { const a = (L - X(0)) / (X(1) - X(0)), b = (R - X(0)) / (X(1) - X(0)); c.save(); c.beginPath(); c.rect(L, O, R - L, U - O); c.clip(); ms.linie(L, Y(m * a + t), R, Y(m * b + t), { c: farbe(0), w: 2.2 }); c.restore(); }
   for (const [x, y] of p) { ms.linie(X(x) - 5, Y(y) - 5, X(x) + 5, Y(y) + 5, { w: 2.2 }); ms.linie(X(x) - 5, Y(y) + 5, X(x) + 5, Y(y) - 5, { w: 2.2 }); }
@@ -266,7 +281,7 @@ let karten = []; const sicht = new IntersectionObserver(l => { for (const e of l
 const ratenwert = (v, s, P) => typeof v.rate === 'function' ? v.rate(s, P) : v.rate ?? s.rate ?? 1;
 function vorbereiten(k) { const v = k.v; k.P = grund(v); k.s = { t: 0 }; v.init(k.s, k.P, null); k.s.t ||= 0; if (!v.still || v.lebt) { const n = Math.round((v.vor ?? 1.8) / .025); for (let i = 0; i < n && !k.s.done; i++) v.step(k.s, k.P, .025 * ratenwert(v, k.s, k.P)); } }
 function karteMalen(k) {
-  const c = k.c, w = 320, h = 200, d = 2, W = Math.round(w * d); if (c.width !== W) { c.width = W; c.height = Math.round(h * d); k.g = new Stift(c.getContext('2d')); }
+  const c = k.c, w = k.leit ? Math.max(320, Math.min(1100, c.clientWidth)) : 320, h = w * .625, d = k.leit ? Math.min(devicePixelRatio || 1, 2) : 2, b = Math.round(w * d); if (c.width !== b) { c.width = b; c.height = Math.round(h * d); k.g = new Stift(c.getContext('2d')); }
   const g = k.g; g.c.setTransform(d, 0, 0, d, 0, 0); g.stumm = true; g.neu(w, h, palette(k.f), [640, 400]); if (k.v.raum && GL3.da()) raumBild(g, k.v, k.s, k.P); else k.v.draw(g, k.s, k.P); g.fertig(); k.frisch = true; c.dataset.fertig = 1;
   // Der Tropfen unter der Maus zeigt zur räumlichen Ansicht die Zeichnung
   if (k.tr) { const x = g.c, p = palette(k.f); x.save(); x.scale(w / 640, h / 400); tropfen.pfad(x, k.tr, 2.6); x.fillStyle = p.akz; x.fill(); tropfen.pfad(x, k.tr, 0); x.clip(); x.fillStyle = NACHT; x.fillRect(0, 0, 640, 400); x.scale(640 / w, 400 / h); g.neu(w, h, p, [640, 400]); k.v.draw(g, k.s, k.P); g.fertig(); x.restore(); }
@@ -284,18 +299,22 @@ function karte(id, leit) {
   const an = () => { lebend = k; }, aus = () => { if (lebend === k) lebend = null; if (k.tr) k.tr.da = false; }, ueber = e => { if (e.pointerType !== 'mouse' || e.buttons || !k.v.raum || ruhig.matches || !GL3.da()) return; const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 640, y = (e.clientY - r.top) / r.height * 400; if (y > 400) { if (k.tr) k.tr.da = false; return; } if (k.tr) { k.tr.m = [x, y]; k.tr.da = true; } else k.tr = tropfen.neu(x, y); };
   return el('a', { className: 'karte', href: '#' + id, on: { pointerenter: an, pointermove: ueber, pointerleave: aus, focus: an, blur: aus } }, c, el('b', {}, trennbar(v.n)));
 }
+let leser = null, gerollt = false; for (const e of ['touchmove', 'wheel']) addEventListener(e, () => { gerollt = true; }, { passive: true }); addEventListener('resize', () => { for (const k of karten) if (k.leit) k.frisch = false; malen(); });
 // Links alle Themen als Verzeichnis, rechts ein einziges laufendes Bild. Es zeigt das Thema, auf das man gerade deutet.
 // Ein Lernbereich ist [Nummer, Name, [[Thema, [[id, Zusatz], ...]], ...]], bei der Suche ohne Nummer und Name
 function verzeichnis(bereiche, erstes) {
-  const bild = karte(erstes, true), k = karten.at(-1), b = bild.lastChild, frage = el('span'), links = []; bild.classList.add('tafel'); bild.append(' ', frage); let uhr;
-  const zeige = id => { clearTimeout(uhr); for (const a of links) a.classList.toggle('gezeigt', a.hash === '#' + id); frage.textContent = VERSUCHE.find(v => v.id === id).q; if (k.v.id === id) return; Object.assign(k, { v: VERSUCHE.find(v => v.id === id), f: GEBIET[id], s: null, tr: null, frisch: false }); bild.href = '#' + id; b.textContent = trennbar(k.v.n); vorbereiten(k); karteMalen(k); };
+  const bild = karte(erstes, true), k = karten.at(-1), c = k.c, b = bild.lastChild, frage = el('span'), links = []; bild.classList.add('tafel'); bild.append(el('span', { className: 'unter' }, b, ' ', frage)); let uhr;
+  const zeige = id => { clearTimeout(uhr); for (const a of links) a.classList.toggle('gezeigt', a.hash === '#' + id); frage.textContent = VERSUCHE.find(v => v.id === id).q; if (k.v.id === id) return; if (c.dataset.fertig && !ruhig.matches && c.animate) { bild.querySelector('.alt')?.remove(); const a = el('canvas', { className: 'alt', width: c.width, height: c.height, 'aria-hidden': 'true' }), fort = () => a.remove(); a.getContext('2d').drawImage(c, 0, 0); bild.append(a); a.animate({ opacity: [1, 0] }, { duration: 420, easing: 'ease-out', fill: 'forwards' }).finished.then(fort, fort); }
+    Object.assign(k, { v: VERSUCHE.find(v => v.id === id), f: GEBIET[id], s: null, tr: null, frisch: false }); bild.href = '#' + id; b.textContent = trennbar(k.v.n); vorbereiten(k); karteMalen(k); };
   const themen = gruppen => el('div', { className: 'themen' }, ...gruppen.map(([n, l]) => el('section', { className: 'thema' }, el('h3', {}, n), el('ul', {}, ...l.map(([id, zusatz]) => { const a = el('a', { href: '#' + id, on: { pointerenter: e => { clearTimeout(uhr); if (e.pointerType === 'mouse') uhr = setTimeout(zeige, 90, id); }, pointerleave: () => clearTimeout(uhr), focus: () => zeige(id), click: () => zeige(id) } }, trennbar(VERSUCHE.find(v => v.id === id).n), ...(zusatz ? [' ', el('small', {}, zusatz)] : [])); links.push(a); return el('li', {}, a); })))));
   $('bereiche').replaceChildren(bild, el('div', { className: 'verzeichnis' }, ...bereiche.map(([nr, n, g]) => el('section', { className: 'bereich', id: nr ? 'lb-' + nr : '' }, ...(nr ? [el('h2', {}, el('span', {}, nr), el('span', {}, n))] : []), themen(g))))); zeige(erstes);
+  // Ohne Maus zeigt die Bühne beim Scrollen das Thema, das gerade in der Mitte der Liste steht
+  leser?.disconnect(); gerollt = false; if (matchMedia('(hover:none)').matches) { leser = new IntersectionObserver(l => { const e = l.findLast(e => e.isIntersecting); if (e && gerollt) { clearTimeout(uhr); uhr = setTimeout(zeige, 130, e.target.hash.slice(1)); } }, { rootMargin: '-60% 0px -34% 0px' }); for (const a of links) leser.observe(a); }
 }
 const leeren = () => { for (const k of karten) { sicht.unobserve(k.c); buehnen.unobserve(k.c); } karten = []; lebend = null; };
 
 // ---------- Walze und kleines Bild ----------
-const rad = walze($('walze'), $('nachbarn'), ruhig, a => { for (const k of karten) k.vorn = k.c.parentElement === a; }), geist = flaschengeist(cv, $('klein'), $('luft'), ruhig, NACHT);
+const rad = walze($('walze'), $('nachbarn'), ruhig, a => { for (const k of karten) k.vorn = k.c.parentElement === a; }), geist = flaschengeist(cv, $('klein'), $('luft'), ruhig, () => NACHT);
 // Sobald die Walze am Ende der Seite kommt, macht das kleine Bild ihr Platz
 const geistDa = () => !!V && $('walze').getBoundingClientRect().top > innerHeight - 90;
 $('wzurueck').onclick = () => rad.weiter(-1); $('wvor').onclick = () => rad.weiter(1);
@@ -304,21 +323,21 @@ $('kleinhin').onclick = () => { $('titel').scrollIntoView(gleiten()); if (cv.tab
 // ---------- Übersicht ----------
 const liste = b => b.v.split(' ').map(t => { const id = t.replace(/\*$/, ''); return { id, ea: t.endsWith('*') }; }).filter(q => VERSUCHE.some(v => v.id === q.id));
 const zahlwort = n => n === 1 ? '1 Animation' : `${n} Animationen`, gleiten = () => ({ behavior: ruhig.matches ? 'auto' : 'smooth' });
-$('klassen').append(el('span', {}, 'Klasse'), ...LEHRPLAN.map(k => el('a', { href: '#klasse-' + k.k, 'aria-label': 'Klasse ' + k.k }, String(k.k))));
-// Der Kringel um die gewählte Klasse, von Hand gezeichnet
-for (const a of $('klassen').querySelectorAll('a')) a.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 60 44" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M41 4.500C27-.5 7 5 3.500 19 0 33 14 42.500 31 42 48 41.500 58.500 32 57.500 20 56.500 8 43 1.500 25 3.500"/></svg>');
-function kopf(suche) { for (const a of $('klassen').querySelectorAll('a')) { const an = !suche && a.hash === '#klasse-' + lager.kl; a.classList.toggle('frisch', an && !a.hasAttribute('aria-current')); an ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'); } }
+sonnenspektrum($('spektrum')); $('klassen').append(...LEHRPLAN.map(k => el('a', { href: '#klasse-' + k.k, 'aria-label': 'Klasse ' + k.k }, String(k.k))));
+// Deutet man auf eine Klasse, wandert das Licht im Spektrum dorthin
+[...$('klassen').querySelectorAll('a')].forEach((a, i) => { a.onpointerenter = e => { if (e.pointerType === 'mouse') $('klassen').style.setProperty('--x', (i + .5) / 7 * 100 + '%'); }; a.onpointerleave = () => $('klassen').style.removeProperty('--x'); });
+function kopf(suche) { for (const a of $('klassen').querySelectorAll('a')) { const an = !suche && a.hash === '#klasse-' + lager.kl; an ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'); } $('band').classList.toggle('ganz', !!suche); }
 function uebersicht(kl) {
-  const war = V?.id; V = null; laeuft = false; if (kl) lager.kl = kl; lager.id = ''; leeren(); const such = $('suche').value.trim().toLowerCase(); kopf(such); $('versuch').hidden = true; $('uebersicht').hidden = false; document.body.classList.add('ueb');
+  const war = V?.id; V = null; laeuft = false; if (kl) lager.kl = kl; lager.id = ''; leeren(); const such = $('suche').value.trim().toLowerCase(); welt(lager.kl); kopf(such); $('versuch').hidden = true; $('uebersicht').hidden = false; document.body.classList.add('ueb');
   if (such) {
     const w = such.split(/\s+/), t = VERSUCHE.filter(v => { const wo = LEHRPLAN.flatMap(k => k.lb.filter(b => liste(b).some(q => q.id === v.id)).map(b => b.n + ' ' + b.t)).join(' '), a = (v.n + ' ' + (v.alt ?? '') + ' ' + v.q + ' ' + THEORIE[v.id].u.replace(/\$/g, '') + ' ' + v.p.map(p => p.n).join(' ') + ' ' + wo).toLowerCase(); return w.every(x => a.includes(x)); }).sort((a, b) => b.n.toLowerCase().includes(such) - a.n.toLowerCase().includes(such));
     document.title = 'Suche im Physiklabor'; $('klassentitel').className = ''; $('klassentitel').textContent = `Suche nach „${$('suche').value.trim()}“`; $('klassentext').textContent = t.length ? zahlwort(t.length) + ' aus allen Klassen' : 'Nichts gefunden. Versuche ein kürzeres Wort, zum Beispiel „Strom“ oder „Welle“.';
     const g = Object.keys(FELD).map(f => [f, t.filter(v => GEBIET[v.id] === f)]).filter(q => q[1].length).sort((a, b) => t.indexOf(a[1][0]) - t.indexOf(b[1][0])).map(([f, l]) => [GEBIETE[f], l.map(v => [v.id, 'Klasse ' + LEHRPLAN.filter(k => k.lb.some(b => liste(b).some(q => q.id === v.id))).map(k => k.k).join(', ')])]);
     if (t.length) verzeichnis([['', '', g]], g[0][1][0][0]); else $('bereiche').replaceChildren();
   } else {
-    const k = LEHRPLAN.find(k => k.k === lager.kl); document.title = `Physik Klasse ${k.k}, Physiklabor`; $('klassentitel').className = 'nurton'; $('klassentitel').textContent = 'Klasse ' + k.k; $('klassentext').textContent = k.text;
-    // Als Erstes ist das Thema zu sehen, aus dem man gerade kommt, sonst das erste räumliche
-    const alle = k.lb.flatMap(liste); verzeichnis(k.lb.map(b => [b.nr, b.n, b.th.map(([n, v]) => [n, liste({ v }).map(q => [q.id, q.ea ? 'erhöhtes Niveau' : ''])])]), (alle.find(q => q.id === war) ?? alle.find(q => VERSUCHE.find(v => v.id === q.id).raum) ?? alle[0]).id);
+    const k = LEHRPLAN.find(k => k.k === lager.kl), alle = k.lb.flatMap(liste); document.title = `Physik Klasse ${k.k}, Physiklabor`; $('klassentitel').className = 'nurton'; $('klassentitel').textContent = 'Klasse ' + k.k; $('klassentext').textContent = k.text; $('ea').hidden = !alle.some(q => q.ea);
+    // Als Erstes ist das Thema zu sehen, aus dem man gerade kommt, sonst das Titelbild der Klasse
+    verzeichnis(k.lb.map(b => [b.nr, b.n, b.th.map(([n, v]) => [n, liste({ v }).map(q => [q.id, q.ea ? 'eA' : ''])])]), alle.some(q => q.id === war) ? war : k.bild);
   }
   sichern();
 }
@@ -332,8 +351,8 @@ function wendekarte(nr, a, b) {
 
 // ---------- Versuch wechseln ----------
 function waehle(id) {
-  V = VERSUCHE.find(v => v.id === id); lager.id = id; $('uebersicht').hidden = true; $('versuch').hidden = false; document.body.classList.remove('ueb'); $('tafelgrund').className = 'grund f-' + GEBIET[id]; thema = palette(GEBIET[id]); leeren();
-  const hat = k => k.lb.find(b => liste(b).some(q => q.id === id)), kl = LEHRPLAN.find(k => k.k === lager.kl && hat(k)) ?? LEHRPLAN.find(hat), lb = kl && (kl.lb.find(b => b.nr === lager.nr && liste(b).some(q => q.id === id)) ?? hat(kl)); if (kl) { lager.kl = kl.k; lager.nr = lb.nr; } kopf();
+  V = VERSUCHE.find(v => v.id === id); lager.id = id; $('uebersicht').hidden = true; $('versuch').hidden = false; document.body.classList.remove('ueb'); leeren();
+  const hat = k => k.lb.find(b => liste(b).some(q => q.id === id)), kl = LEHRPLAN.find(k => k.k === lager.kl && hat(k)) ?? LEHRPLAN.find(hat), lb = kl && (kl.lb.find(b => b.nr === lager.nr && liste(b).some(q => q.id === id)) ?? hat(kl)); if (kl) { lager.kl = kl.k; lager.nr = lb.nr; } welt(lager.kl); thema = palette(GEBIET[id]); kopf();
   const g = grund(V); P = lager.P[V.id] = { ...g, ...lager.P[V.id] }; for (const k of Object.keys(P)) if (!(k in g)) delete P[k]; gi = 0; griff = null; zeiger = null; wKey = '';
   vonVorn(null); laeuft = !V.still && !ruhig.matches; $('titel').textContent = V.n; $('modell').innerHTML = satz(V.m ?? '');
   lage = lager.A[id] ?? 'raum'; finger.clear(); szene = null; fahrt = null; blick = { a: -34, e: 14, zoom: .82 }; ansicht(); fahre(GERADE, 1.3);
@@ -365,7 +384,9 @@ function weg() {
 // Flug durch die Karte: Das angeklickte Bild wächst zur Bühne, die übrige Seite zieht an der Kamera vorbei. Zurück geht es rückwärts
 let sprung = null; addEventListener('click', e => { const a = e.target.closest?.('a[href^="#"]'); sprung = a && !e.defaultPrevented && !e.button && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) ? { a, t: performance.now() } : null; });
 addEventListener('hashchange', () => {
-  const f = sprung, R = document.documentElement, war = V?.id, ziel = VERSUCHE.some(v => '#' + v.id === location.hash.split('?')[0]); sprung = null; if (!f || performance.now() - f.t > 800 || ruhig.matches || !document.startViewTransition || !ziel && !V) return void weg();
+  const f = sprung, R = document.documentElement, war = V?.id, ziel = VERSUCHE.some(v => '#' + v.id === location.hash.split('?')[0]); sprung = null; if (!f || performance.now() - f.t > 800 || ruhig.matches || !document.startViewTransition) return void weg();
+  // Von Klasse zu Klasse geht die Farbe weich über
+  if (!ziel && !V) { if (/^#klasse-\d+$/.test(location.hash) && location.hash !== '#klasse-' + lager.kl) { R.dataset.flug = 'wechsel'; const t = document.startViewTransition(() => void weg()); t.ready.catch(() => {}); t.finished.catch(() => {}).finally(() => { delete R.dataset.flug; }); } else weg(); return; }
   const feld = cv.parentElement, da = e => { const r = e.getBoundingClientRect(); return r.width && r.bottom > 60 && r.top < innerHeight - 60; }, name = (e, n) => e?.style.setProperty('view-transition-name', n), tafel = f.a.closest('#bereiche')?.querySelector('.tafel canvas'), alt = f.a.querySelector('canvas') ?? (tafel && da(tafel) ? tafel : da(feld) ? feld : null), r = (alt ?? f.a).getBoundingClientRect(); let neu = null;
   R.dataset.flug = ziel ? 'hinein' : 'hinaus'; R.style.setProperty('--fx', r.x + r.width / 2 + 'px'); R.style.setProperty('--fy', r.y + r.height / 2 + 'px'); name(alt, 'flug');
   const t = document.startViewTransition(() => { name(alt, ''); weg(); geist.takt(false, geistDa()); if (V) { fahre(GERADE, 0); malenGross(); neu = feld; } else { const k = karten.find(k => k.v.id === war && da(k.c)); if (k) { if (!k.s) vorbereiten(k); karteMalen(k); neu = k.c; } } name(neu, 'flug'); });
