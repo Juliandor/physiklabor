@@ -8,7 +8,7 @@
 <link rel="icon" href="symbol.svg" type="image/svg+xml">
 <link rel="stylesheet" href="schrift/archivo.css">
 <link rel="stylesheet" href="katex/katex.min.css">
-<link rel="stylesheet" href="labor.css?v=a4ed6ad2">
+<link rel="stylesheet" href="labor.css?v=de14cd20">
 </head>
 <body>
 <header class="oben">
@@ -29,7 +29,8 @@
     <p id="frage"></p>
     <div class="arbeit">
       <section class="buehne" aria-label="Animation">
-        <div class="bild"><canvas id="bild" role="img"></canvas></div>
+        <div id="ansicht" role="group" aria-label="Ansicht" hidden><button type="button" data-a="raum">Räumlich</button><button type="button" data-a="oben">Oben</button><button type="button" data-a="seite">Seite</button><button type="button" data-a="flach">Zeichnung</button></div>
+        <div class="bild"><canvas id="bild" role="img"></canvas><div id="zoom" hidden><button id="fern" type="button" aria-label="Verkleinern">−</button><button id="nah" type="button" aria-label="Vergrößern">+</button></div></div>
         <div class="lauf" id="lauf">
           <button id="start" type="button" class="voll">Start</button>
           <button id="neu" type="button">Von vorn</button>
@@ -78,30 +79,32 @@
 </main>
 <div id="blatt" hidden></div>
 <script src="katex/katex.min.js"></script>
-<script src="hilfen.js?v=a4ed6ad2"></script>
-<script src="bausteine.js?v=a4ed6ad2"></script>
-<script src="versuche-mechanik.js?v=a4ed6ad2"></script>
-<script src="versuche-wellen.js?v=a4ed6ad2"></script>
-<script src="versuche-felder.js?v=a4ed6ad2"></script>
-<script src="versuche-atome.js?v=a4ed6ad2"></script>
-<script src="klasse7.js?v=a4ed6ad2"></script>
-<script src="klasse7b.js?v=a4ed6ad2"></script>
-<script src="klasse8.js?v=a4ed6ad2"></script>
-<script src="klasse8b.js?v=a4ed6ad2"></script>
-<script src="klasse9.js?v=a4ed6ad2"></script>
-<script src="klasse9b.js?v=a4ed6ad2"></script>
-<script src="klasse10.js?v=a4ed6ad2"></script>
-<script src="klasse10b.js?v=a4ed6ad2"></script>
-<script src="klasse11.js?v=a4ed6ad2"></script>
-<script src="klasse11b.js?v=a4ed6ad2"></script>
-<script src="klasse12.js?v=a4ed6ad2"></script>
-<script src="klasse12b.js?v=a4ed6ad2"></script>
-<script src="klasse13.js?v=a4ed6ad2"></script>
-<script src="klasse13b.js?v=a4ed6ad2"></script>
-<script src="theorie.js?v=a4ed6ad2"></script>
-<script src="theorie2.js?v=a4ed6ad2"></script>
-<script src="unterricht.js?v=a4ed6ad2"></script>
-<script src="lehrplan.js?v=a4ed6ad2"></script>
-<script src="labor.js?v=a4ed6ad2"></script>
+<script src="hilfen.js?v=de14cd20"></script>
+<script src="bausteine.js?v=de14cd20"></script>
+<script src="raum.js?v=de14cd20"></script>
+<script src="versuche-mechanik.js?v=de14cd20"></script>
+<script src="versuche-wellen.js?v=de14cd20"></script>
+<script src="versuche-felder.js?v=de14cd20"></script>
+<script src="versuche-atome.js?v=de14cd20"></script>
+<script src="klasse7.js?v=de14cd20"></script>
+<script src="klasse7b.js?v=de14cd20"></script>
+<script src="klasse8.js?v=de14cd20"></script>
+<script src="klasse8b.js?v=de14cd20"></script>
+<script src="klasse9.js?v=de14cd20"></script>
+<script src="klasse9b.js?v=de14cd20"></script>
+<script src="klasse10.js?v=de14cd20"></script>
+<script src="klasse10b.js?v=de14cd20"></script>
+<script src="klasse11.js?v=de14cd20"></script>
+<script src="klasse11b.js?v=de14cd20"></script>
+<script src="klasse12.js?v=de14cd20"></script>
+<script src="klasse12b.js?v=de14cd20"></script>
+<script src="klasse13.js?v=de14cd20"></script>
+<script src="klasse13b.js?v=de14cd20"></script>
+<script src="raumbilder.js?v=de14cd20"></script>
+<script src="theorie.js?v=de14cd20"></script>
+<script src="theorie2.js?v=de14cd20"></script>
+<script src="unterricht.js?v=de14cd20"></script>
+<script src="lehrplan.js?v=de14cd20"></script>
+<script src="labor.js?v=de14cd20"></script>
 </body>
 </html>

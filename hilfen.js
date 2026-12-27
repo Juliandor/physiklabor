@@ -26,7 +26,7 @@ function z(v, d) {
 }
 
 // ---------- Farben ----------
-const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const rgb = h => h.length < 7 ? [1, 2, 3].map(i => parseInt(h[i] + h[i], 16)) : [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const hex = c => '#' + c.map(v => Math.round(klemm(v, 0, 255)).toString(16).padStart(2, '0')).join('');
 const misch = (a, b, t) => hex(rgb(a).map((v, i) => v + (rgb(b)[i] - v) * t));
 
@@ -74,13 +74,21 @@ class Stift {
   }
   fertig() { if (this.offen) { this.c.restore(); this.offen = 0; } }
   strich(o) {
-    const c = this.c; c.lineWidth = feinw(o.w ?? 2); c.strokeStyle = o.c ?? this.ink; c.setLineDash(o.dash ?? []);
-    c.globalAlpha = o.a ?? 1; c.stroke(); c.globalAlpha = 1; c.setLineDash([]);
+    const c = this.c, w = feinw(o.w ?? 2) * (this.dunkel ? .86 : 1), f = o.c ?? this.ink; c.strokeStyle = this.dunkel && f === this.ink && w > 4.6 ? this.balken : f; c.setLineDash(o.dash ?? []);
+    // farbige Linien leuchten auf dunklem Grund
+    if (this.leucht?.has(f) && !o.dash && w > 1.1) { c.lineWidth = w + Math.min(7, w * 2.4); c.globalAlpha = (o.a ?? 1) * .17; c.stroke(); }
+    c.lineWidth = w; c.globalAlpha = o.a ?? 1; c.stroke(); c.globalAlpha = 1; c.setLineDash([]);
   }
+  // Verlauf für eine beleuchtete Kugel, Licht von links oben
+  kugel(x, y, r, f) { const v = this.c.createRadialGradient(x - r * .38, y - r * .42, r * .06, x, y, r * 1.04); v.addColorStop(0, misch(f, '#ffffff', .72)); v.addColorStop(.34, f); v.addColorStop(1, misch(f, this.tief, .62)); return v; }
   // schwarze Körper erscheinen als Stahl
   stoff(o, gross) { return o.f === this.ink && gross && o.fa == null ? { ...o, f: this.stahl ?? o.f } : o; }
   // Boden: helle Fläche mit Kante und Schraffur
-  grund(x, y, w, h) { const c = this.c; c.save(); c.beginPath(); c.rect(x, y, w, h); this.flaeche(this.erde); c.clip(); for (let q = x - h; q < x + w; q += 9) this.linie(q, y + h, q + h, y, { w: .5, c: this.grau }); c.restore(); this.linie(x, y, x + w, y, { w: 2.2 }); }
+  grund(x, y, w, h) {
+    const c = this.c; if (this.dunkel) {
+      const v = c.createLinearGradient(0, y, 0, y + h); v.addColorStop(0, '#12333c'); v.addColorStop(1, this.bg); c.save(); c.beginPath(); c.rect(x, y, w, h); c.fillStyle = v; c.fill(); c.clip(); c.lineWidth = .8; c.strokeStyle = this.netz; const m = x + w / 2;
+      for (let q = -14; q <= 14; q++) { c.globalAlpha = .5; c.beginPath(); c.moveTo(m + q * w / 17, y); c.lineTo(m + q * w / 17 * (1 + h / 62), y + h); c.stroke(); } for (let q = 5, d = 5; q < h; d *= 1.32, q += d) { c.globalAlpha = .5; c.beginPath(); c.moveTo(x, y + q); c.lineTo(x + w, y + q); c.stroke(); } c.globalAlpha = 1; c.restore(); this.linie(x, y, x + w, y, { w: 2, c: '#cfeeea' }); return;
+    } c.save(); c.beginPath(); c.rect(x, y, w, h); this.flaeche(this.erde); c.clip(); for (let q = x - h; q < x + w; q += 9) this.linie(q, y + h, q + h, y, { w: .5, c: this.grau }); c.restore(); this.linie(x, y, x + w, y, { w: 2.2 }); }
   flaeche(f, a = 1) { const c = this.c; c.fillStyle = f; c.globalAlpha = a; c.fill(); c.globalAlpha = 1; }
   linie(x1, y1, x2, y2, o = {}) { const c = this.c; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); this.strich(o); }
   pfad(p, o = {}) {
@@ -89,9 +97,14 @@ class Stift {
     if (o.zu) c.closePath(); if (o.f) this.flaeche(o.f, o.fa); if (o.w !== 0) this.strich(o);
   }
   // Flache Scheibe; größere Körper bekommen wie auf gedruckten Tafeln eine schwarze Kontur
-  kreis(x, y, r, o = {}) { const c = this.c; o = this.stoff(o, r > 5); c.beginPath(); c.arc(x, y, Math.max(0, r), 0, TAU); if (o.f) this.flaeche(o.f, o.fa); if (o.w) this.strich(o); else if (o.f && r >= 5.5 && o.fa == null && o.w == null && o.f !== this.bg) this.strich({ w: 1.2 }); }
+  kreis(x, y, r, o = {}) { const c = this.c; o = this.stoff(o, r > 5); c.beginPath(); c.arc(x, y, Math.max(0, r), 0, TAU);
+    if (this.dunkel && o.f && o.fa == null && r > 2.4 && !o.eben && o.f !== this.bg && o.f !== this.hi && o.f[0] === '#') {
+      if (r < 11 && this.leucht.has(o.f)) { c.beginPath(); c.arc(x, y, r * 1.9, 0, TAU); this.flaeche(o.f, .2); c.beginPath(); c.arc(x, y, r, 0, TAU); } this.flaeche(this.kugel(x, y, r, o.f)); if (o.w && o.c && o.c !== this.ink) this.strich(o); return;
+    }
+    if (o.f) this.flaeche(o.f, o.fa); if (o.w) this.strich(o); else if (o.f && r >= 5.5 && o.fa == null && o.w == null && o.f !== this.bg) this.strich({ w: 1.2 }); }
   bogen(x, y, r, a, b, o = {}) { const c = this.c; c.beginPath(); c.arc(x, y, r, Math.min(a, b), Math.max(a, b)); this.strich(o); }
-  kasten(x, y, w, h, o = {}) { const c = this.c; if (o.f === this.ink && o.fa == null && w >= this.w - 1) return h > 14 ? this.grund(x, y, w, h) : this.linie(x, y, x + w, y, { w: 2.2 }); o = this.stoff(o, 1); c.beginPath(); o.r ? c.roundRect(x, y, w, h, o.r) : c.rect(x, y, w, h); if (o.f) this.flaeche(o.f, o.fa); if (o.w) this.strich(o); }
+  kasten(x, y, w, h, o = {}) { const c = this.c; if (o.f === this.ink && o.fa == null && w >= this.w - 1) return h > 14 ? this.grund(x, y, w, h) : this.linie(x, y, x + w, y, { w: 2.2 }); o = this.stoff(o, 1); c.beginPath(); o.r ? c.roundRect(x, y, w, h, o.r) : c.rect(x, y, w, h); if (o.f) this.flaeche(this.dunkel && o.fa == null && o.f[0] === '#' && o.f !== this.bg && h > 5 && w > 5 ? this.koerper(x, y, w, h, o.f) : o.f, o.fa); if (o.w) this.strich(o); }
+  koerper(x, y, w, h, f) { const v = this.c.createLinearGradient(x, y, x + Math.min(w, h) * .3, y + h); v.addColorStop(0, misch(f, '#ffffff', .2)); v.addColorStop(.45, f); v.addColorStop(1, misch(f, this.tief, .42)); return v; }
   text(t, x, y, o = {}) {
     if (this.stumm) return; t = String(t);
     const c = this.c; c.font = `${o.it ? 'italic ' : ''}${o.b >= 600 ? 600 : 400} ${Math.max(o.s ?? 14, 12 / this.k)}px ${o.serif ? (o.it ? KURSIV : SERIF) : SANS}`; if (o.serif) c.font = c.font.replace('600', '400');
@@ -129,7 +142,7 @@ class Stift {
     // Schraubenfeder in leichter Schrägansicht
     const N = Math.min(n * 14, 260), q0 = L - 2 * e, t = Math.min(b * .38, q0 / n * .7); for (let i = 0; i <= N; i++) { const w = i / N * n * TAU, q = e + (q0 - t) * i / N + t * (1 - Math.cos(w)) / 2, k = -b * Math.sin(w); p.push([x1 + u * q - v * k, y1 + v * q + u * k]); } p.push([x2 - u * e, y2 - v * e], [x2, y2]); this.pfad(p, { w: 2, ...o });
   }
-  lampe(x, y, r, hell = 0) { hell = klemm(hell, 0, 1); if (hell > .01) for (const q of [2.4, 1.8, 1.35]) this.kreis(x, y, r * q, { f: this.schein, fa: hell * .34 }); this.kreis(x, y, r, { f: hell > .01 ? misch(this.bg, this.schein, .15 + .85 * hell) : this.bg, w: 2.2, c: this.ink, eben: 1 }); const q = r * .7; this.linie(x - q, y - q, x + q, y + q, { w: 2 }); this.linie(x + q, y - q, x - q, y + q, { w: 2 }); }
+  lampe(x, y, r, hell = 0) { hell = klemm(hell, 0, 1); if (hell > .01) { const c = this.c, R = r * 2.9, v = c.createRadialGradient(x, y, r * .5, x, y, R); v.addColorStop(0, this.schein); v.addColorStop(.35, misch(this.schein, this.bg, .45)); v.addColorStop(1, this.bg); c.save(); if (this.dunkel) c.globalCompositeOperation = 'lighter'; c.beginPath(); c.arc(x, y, R, 0, TAU); this.flaeche(v, .15 + .6 * hell); c.restore(); } this.kreis(x, y, r, { f: hell > .01 ? misch(this.bg, this.schein, .15 + .85 * hell) : this.bg, w: 2.2, c: this.ink, eben: 1 }); const q = r * .7; this.linie(x - q, y - q, x + q, y + q, { w: 2 }); this.linie(x + q, y - q, x - q, y + q, { w: 2 }); }
   messer(x, y, t, wert, o = {}) { this.kreis(x, y, 17, { f: this.bg, w: 2.5 }); this.text(t, x, y + 1, { b: 700, s: 16, halo: false }); if (wert) this.text(wert, x + (o.dx ?? 0), y + (o.dy ?? 30), { s: 15, b: 700, al: o.al }); }
   bauteil(x, y, w, h, t, o = {}) { this.kasten(x - w / 2, y - h / 2, w, h, { f: o.f ?? this.bg, w: 2.5 }); if (t) this.text(t, x + (o.dx ?? 0), y + (o.dy ?? 0), { s: 14, b: 600, halo: o.dx || o.dy ? undefined : false, al: o.al }); }
   // Batterie in senkrechtem Draht, Pluspol oben

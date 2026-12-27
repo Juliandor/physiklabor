@@ -37,19 +37,20 @@ let passenbald; addEventListener('resize', () => { clearTimeout(passenbald); pas
 // Mehrere Gleichungen in einer Zeile werden einzeln gesetzt, damit sie auf schmalen Schirmen umbrechen
 const absatz = g => { const T = []; let tief = 0, a = 0; for (let i = 0; i < g.length; i++) { if (g[i] === '{') tief++; else if (g[i] === '}') tief--; else if (!tief && (g.startsWith('\\qquad', i) || g.startsWith('\\quad', i) && /,\s*$/.test(g.slice(a, i)))) { T.push(g.slice(a, i)); a = i + (g[i + 2] === 'q' ? 6 : 5); } } T.push(g.slice(a)); return /\\begin|\\left/.test(g) && T.some(q => (q.match(/\\left/g) || []).length !== (q.match(/\\right(?!arrow)/g) || []).length || (q.match(/\\begin/g) || []).length !== (q.match(/\\end/g) || []).length) ? [g] : T; };
 const SCHLUESSEL = 'physiklabor-1', ruhig = matchMedia('(prefers-reduced-motion: reduce)'), nacht = matchMedia('(prefers-color-scheme: dark)');
-let lager = { id: '', kl: 7, P: {}, M: {} };
+let lager = { id: '', kl: 7, P: {}, M: {}, A: {} };
 let V, P, s, laeuft = false, neuZeichnen = true, dunkel = false, thema, gi = 0, hist, tempo = 1, griff = null, zeiger = null, kurveCache = null, ui = {}, letzteWerte = 0;
 
 // ---------- Farben ----------
 // Farben tragen im Bild eine Bedeutung: rot = Plus oder Nordpol, blau = Minus oder Elektron, grün = Südpol, gelb = Licht
-// Grundfarbe der Tafel je Teilgebiet: [hell, nachts]; dieselben Werte stehen in labor.css
-const FELD = { mech: ['#f7d95c', '#3b3009'], strom: ['#c8dca4', '#22331a'], waerme: ['#f8c7a6', '#48230f'], welle: ['#a9d6d0', '#10383a'], atom: ['#d6c8ec', '#30264f'], optik: ['#1b2350', '#141a3a'] }, saetze = {};
-function palette(f) {
-  return saetze[f + dunkel] ??= (() => { const bg = FELD[f][+dunkel], m = t => misch(bg, dunkel || f === 'optik' ? '#ffffff' : '#000000', t);
-    return dunkel || f === 'optik' ? { dunkel: 1, auf: '#111111', bg, ink: '#fdfdfd', hi: m(.34), aufHi: '#ffffff', kante: '#fdfdfd', matt: m(.74), grau: m(.28), stahl: m(.6), erde: m(.07), rot: '#ff7262', blau: '#80b3ff', gruen: '#5fca92', gelb: '#ffca45', licht: '#ffe07a', schein: '#ffd75e', wasser: '#2f73b5', lo: '#5b9bff', wm: bg, top: '#ff6f5e' }
-      : { dunkel: 0, auf: '#ffffff', bg, ink: '#111111', hi: '#ffffff', aufHi: '#111111', kante: '#111111', matt: m(.66), grau: m(.2), stahl: '#4a4a4a', erde: m(.08), rot: '#c4221a', blau: '#174a9e', gruen: '#17733f', gelb: '#d96f00', licht: '#ffe27a', schein: '#fff27a', wasser: '#8ec5ea', lo: '#174a9e', wm: bg, top: '#c4221a' }; })();
+// Auf dem Schirm sind alle Tafeln blauschwarz, das Arbeitsblatt bleibt weiß. Kennfarbe je Teilgebiet, dieselben Werte stehen in labor.css
+const NACHT = '#05070f', FELD = { mech: '#ffbe5c', strom: '#7fe0a4', waerme: '#ff9068', welle: '#62d6cd', atom: '#b7a1ff', optik: '#8fc9ff' }, saetze = {};
+function palette(f, druck) {
+  return saetze[f + !!druck] ??= (() => { const bg = druck ? '#ffffff' : NACHT, m = t => misch(bg, druck ? '#000000' : '#e2ecff', t);
+    if (druck && f !== 'optik') return { dunkel: 0, auf: '#ffffff', bg, ink: '#111111', hi: '#ffffff', aufHi: '#111111', kante: '#111111', matt: m(.66), grau: m(.2), stahl: '#4a4a4a', erde: m(.08), rot: '#c4221a', blau: '#174a9e', gruen: '#17733f', gelb: '#d96f00', licht: '#ffe27a', schein: '#fff27a', wasser: '#8ec5ea', lo: '#174a9e', wm: bg, top: '#c4221a', akz: '#174a9e' };
+    const n = q => misch(NACHT, '#e2ecff', q), T = { dunkel: 1, auf: '#05070f', bg: NACHT, tief: '#02030a', ink: '#f3f7ff', hi: n(.26), aufHi: '#ffffff', kante: '#f3f7ff', matt: n(.7), grau: n(.3), stahl: n(.58), balken: n(.72), erde: n(.07), netz: '#4fb3ad', rot: '#ff6d5a', blau: '#6fb6ff', gruen: '#4fd8b0', gelb: '#ffb648', licht: '#ffe3a1', schein: '#ffcf6b', wasser: '#2b7f9e', lo: '#3f7fe0', wm: NACHT, top: '#a6f3e6', akz: FELD[f] };
+    T.leucht = new Set([T.rot, T.blau, T.gruen, T.gelb, T.licht, T.schein, T.akz, T.top]); return T; })();
 }
-const PAPIER = [{ bg: '#ffffff', ink: '#111111', matt: '#595959', fein: '#fbe3d3', halb: '#f4c3a3', grob: '#e59a6b' }, { bg: '#161616', ink: '#f4f4f2', matt: '#b4b4b0', fein: '#2c211b', halb: '#47301f', grob: '#7a4a2a' }];
+const PAPIER = [{ bg: '#ffffff', ink: '#111111', matt: '#595959', fein: '#fbe3d3', halb: '#f4c3a3', grob: '#e59a6b' }, { bg: '#0a0f1c', ink: '#f3f7ff', matt: '#b3bdd1', fein: '#10232b', halb: '#17343c', grob: '#2a5a60' }];
 function faerben() { const a = document.documentElement.dataset.theme; dunkel = !!(a ? a === 'dark' : nacht.matches); if (V) thema = palette(GEBIET[V.id]); neuZeichnen = true; if (V) legende(); for (const k of karten) k.frisch = false; malen(); if (V) punktBild(); }
 nacht.addEventListener('change', () => faerben()); new MutationObserver(() => faerben()).observe(document.documentElement, { attributeFilter: ['data-theme'] });
 
@@ -80,11 +81,11 @@ const knopf = () => { $('start').textContent = laeuft ? 'Pause' : s.done ? 'Noch
 function los() { if (V.still) return; if (s.done) vonVorn(s); laeuft = true; knopf(); }
 let zuletzt = 0;
 function bild(jetzt) {
-  const dt = Math.min(.05, (jetzt - zuletzt) / 1000); zuletzt = jetzt;
+  const dt = Math.min(.05, (jetzt - zuletzt) / 1000); zuletzt = jetzt; if (V) schwenken(dt);
   if (!V) beleben(dt); else if (laeuft && !griff) schrittVor(dt * tempo); else if (laeuft && griff && V.live) schrittVor(dt * tempo); else if (V.lebt && !ruhig.matches) { V.step(s, P, dt); neuZeichnen = true; }
   if (V) klingen();
   if (V && neuZeichnen && mass.b[0]) {
-    neuZeichnen = false; st.neu(...mass.b, thema, V.feld); V.draw(st, s, P); st.fertig(); $('zeit').textContent = V.still ? '' : V.tf ? V.tf(s.t) : z(s.t, 2) + ' s';
+    neuZeichnen = false; malenGross(); $('zeit').textContent = V.still ? '' : V.tf ? V.tf(s.t) : z(s.t, 2) + ' s';
     if (jetzt - letzteWerte > 110 || !laeuft) { letzteWerte = jetzt; werte(); } if (V.gr.length) grafik();
   }
   requestAnimationFrame(bild);
@@ -176,11 +177,44 @@ const zeig = e => { zeiger = e.clientX - gc.getBoundingClientRect().left; neuZei
 
 // ---------- Ziehen im Bild ----------
 const ort = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left - st.ox) / st.k, (e.clientY - r.top - st.oy) / st.k]; }, trifft = (x, y) => V.hit ? V.hit(s, P, x, y) : null;
-cv.addEventListener('pointerdown', e => { const [x, y] = ort(e), h = trifft(x, y); if (!h) return; griff = h; try { cv.setPointerCapture(e.pointerId); } catch {} V.griffen?.(s, P, h); reglerZeigen(); neuZeichnen = true; cv.style.cursor = 'grabbing'; });
-cv.addEventListener('pointermove', e => { const [x, y] = ort(e); if (!griff) { cv.style.cursor = trifft(x, y) ? 'grab' : ''; return; } V.drag(s, P, x, y, griff, setze); kurveCache = null; neuZeichnen = true; });
-const lassen = () => { if (!griff) return; griff = null; cv.style.cursor = ''; const r = typeof V.drop === 'function' ? V.drop(s, P) : V.drop; if (r === 'play') los(); sichern(); neuZeichnen = true; };
+cv.addEventListener('pointerdown', e => { const [x, y] = ort(e); if (raumAn()) return drehenAn(e, x, y); const h = trifft(x, y); if (!h) return; griff = h; try { cv.setPointerCapture(e.pointerId); } catch {} V.griffen?.(s, P, h); reglerZeigen(); neuZeichnen = true; cv.style.cursor = 'grabbing'; });
+cv.addEventListener('pointermove', e => { const [x, y] = ort(e); if (raumAn()) return drehenBei(e, x, y); if (!griff) { cv.style.cursor = trifft(x, y) ? 'grab' : ''; return; } V.drag(s, P, x, y, griff, setze); kurveCache = null; neuZeichnen = true; });
+const lassen = e => { finger.delete(e.pointerId); if (!finger.size) cv.classList.remove('dreht'); if (!griff) return; griff = null; cv.style.cursor = ''; const r = typeof V.drop === 'function' ? V.drop(s, P) : V.drop; if (r === 'play') los(); sichern(); neuZeichnen = true; };
 cv.addEventListener('pointerup', lassen); cv.addEventListener('pointercancel', lassen);
-cv.addEventListener('touchstart', e => { if (trifft(...ort(e.touches[0]))) e.preventDefault(); }, { passive: false });
+cv.addEventListener('touchstart', e => { const q = ort(e.touches[0]); if (raumAn() ? e.touches.length > 1 || nahGriff(...q) : trifft(...q)) e.preventDefault(); }, { passive: false });
+
+// ---------- Räumliche Ansicht ----------
+// blick: Drehung a, Höhe e in Grad und Vergrößerung gegenüber der Vorgabe der Szene; fahrt: Kamera fährt gerade
+const GERADE = { a: 0, e: 0, zoom: 1 }; let blick = { ...GERADE }, fahrt = null, szene = null, lage = 'raum'; const finger = new Map();
+const raumAn = () => lage !== 'flach' && !!V?.raum && GL3.da(), nahGriff = (x, y) => szene?.griffe.map(q => { const [a, b] = szene.ort(q.p); return [Math.hypot(a - x, b - y), q]; }).filter(q => q[0] < Math.max(26, 24 / st.k)).sort((a, b) => a[0] - b[0])[0]?.[1];
+function malenGross() {
+  if (raumAn()) { const [w, h] = mass.b, k = Math.min(w / 640, h / 400); st.neu(w, h, thema, [w / k, h / k]); szene = raumBild(st, V, s, P, blick); } else { szene = null; st.neu(...mass.b, thema, V.feld); V.draw(st, s, P); } st.fertig();
+}
+function fahre(nach, sek = .7) { fahrt = null; const von = { ...blick }; von.a -= Math.round((von.a - nach.a) / 360) * 360; if (ruhig.matches || !sek) blick = { ...nach }; else { blick = von; fahrt = { von, nach, t: 0, sek }; } neuZeichnen = true; }
+function schwenken(dt) { if (!fahrt) return; const f = fahrt; f.t = Math.min(1, f.t + dt / f.sek); const q = 1 - (1 - f.t) ** 3; for (const k in GERADE) blick[k] = f.von[k] + (f.nach[k] - f.von[k]) * q; if (f.t === 1) fahrt = null; neuZeichnen = true; }
+const LAGEN = { raum: () => GERADE, oben: k => ({ a: -k.a, e: 90 - k.e, zoom: k.oben ?? 1 }), seite: k => ({ a: -k.a, e: 4 - k.e, zoom: 1 }) };
+function ansicht() {
+  const kann = !!V.raum && GL3.da(), an = kann && lage !== 'flach'; $('ansicht').hidden = !kann; $('zoom').hidden = !an; for (const b of $('ansicht').children) b.setAttribute('aria-pressed', b.dataset.a === lage);
+  $('zieh').textContent = an ? 'Ziehen dreht das Bild. ' + V.raum.h : V.zieh ?? ''; cv.tabIndex = an ? 0 : -1; cv.setAttribute('role', an ? 'application' : 'img'); cv.setAttribute('aria-label', `Animation ${V.n}: ${THEORIE[V.id].u.replace(/\$/g, '').replace(/[^.!?]$/, '$&.')}` + (an ? ' Pfeiltasten drehen das Bild, Plus und Minus vergrößern und verkleinern.' : '')); cv.style.cursor = ''; neuZeichnen = true;
+}
+function stelleAnsicht(a) { const war = lage; lage = a; griff = null; if (a === 'flach') lager.A[V.id] = a; else { delete lager.A[V.id]; fahre(LAGEN[a](V.raum.k), war === 'flach' ? 0 : .7); } ansicht(); sichern(); }
+for (const b of $('ansicht').children) b.onclick = () => stelleAnsicht(b.dataset.a);
+function naeher(f) { fahrt = null; blick.zoom = klemm(blick.zoom * f, .5, 3); neuZeichnen = true; }
+function drehe(a, e) { fahrt = null; blick.a += a; blick.e = klemm(blick.e + e, -8 - V.raum.k.e, 90 - V.raum.k.e); if (lage !== '') { lage = ''; for (const b of $('ansicht').children) b.setAttribute('aria-pressed', false); } neuZeichnen = true; }
+$('nah').onclick = () => naeher(1.25); $('fern').onclick = () => naeher(.8);
+function drehenAn(e, x, y) {
+  if (e.button) return; try { cv.setPointerCapture(e.pointerId); } catch {} const q = !finger.size && nahGriff(x, y); finger.set(e.pointerId, [e.clientX, e.clientY, e.pointerType !== 'touch' || finger.size > 0]); if (!q) { cv.classList.add('dreht'); return; }
+  const o = szene.strahl(x, y, q.i, q.p); griff = { q, i: szene.griffe.indexOf(q), ab: o ? plus3(q.p, o, -1) : [0, 0, 0] }; q.start?.(); reglerZeigen(); neuZeichnen = true; cv.style.cursor = 'grabbing';
+}
+function drehenBei(e, x, y) {
+  if (griff) { const q = griff.q, o = szene?.strahl(x, y, q.i, q.p); if (!o) return; q.zieh(plus3(o, griff.ab), setze); kurveCache = null; neuZeichnen = true; return; }
+  const alt = finger.get(e.pointerId); if (!alt) { cv.style.cursor = nahGriff(x, y) ? 'grab' : ''; return; } const neu = [e.clientX, e.clientY, true];
+  if (!alt[2] && finger.size < 2 && Math.abs(neu[0] - alt[0]) < 9) return; // senkrechtes Wischen soll die Seite bewegen
+  if (finger.size > 1) { const [b] = [...finger].filter(q => q[0] !== e.pointerId).map(q => q[1]), l = p => Math.hypot(p[0] - b[0], p[1] - b[1]); naeher(klemm(l(neu) / Math.max(20, l(alt)), .8, 1.25)); } else drehe((neu[0] - alt[0]) * .4, (neu[1] - alt[1]) * .3); finger.set(e.pointerId, neu);
+}
+cv.addEventListener('keydown', e => { if (!raumAn()) return; const q = { ArrowLeft: [-8, 0], ArrowRight: [8, 0], ArrowUp: [0, 6], ArrowDown: [0, -6] }[e.key]; if (q) drehe(...q); else if (e.key === '+' || e.key === '-') naeher(e.key === '+' ? 1.25 : .8); else return; e.preventDefault(); });
+// Nimmt das Gerät die Grafik weg oder gibt sie zurück, wechselt die Seite zur Zeichnung und wieder zurück
+for (const n of ['raumweg', 'raumda']) addEventListener(n, () => { if (V) ansicht(); for (const k of karten) k.frisch = false; malen(); });
 
 // ---------- Messreihe ----------
 function tabelle() {
@@ -223,7 +257,7 @@ const ratenwert = (v, s, P) => typeof v.rate === 'function' ? v.rate(s, P) : v.r
 function vorbereiten(k) { const v = k.v; k.P = grund(v); k.s = { t: 0 }; v.init(k.s, k.P, null); k.s.t ||= 0; if (!v.still || v.lebt) { const n = Math.round((v.vor ?? 1.8) / .025); for (let i = 0; i < n && !k.s.done; i++) v.step(k.s, k.P, .025 * ratenwert(v, k.s, k.P)); } }
 function karteMalen(k) {
   const c = k.c, w = 320, h = 200, d = 2, W = Math.round(w * d); if (c.width !== W) { c.width = W; c.height = Math.round(h * d); k.g = new Stift(c.getContext('2d')); }
-  const g = k.g; g.c.setTransform(d, 0, 0, d, 0, 0); g.stumm = true; g.neu(w, h, palette(k.f), [640, 400]); k.v.draw(g, k.s, k.P); g.fertig(); k.frisch = true; c.dataset.fertig = 1;
+  const g = k.g; g.c.setTransform(d, 0, 0, d, 0, 0); g.stumm = true; g.neu(w, h, palette(k.f), [640, 400]); if (k.v.raum && GL3.da()) raumBild(g, k.v, k.s, k.P); else k.v.draw(g, k.s, k.P); g.fertig(); k.frisch = true; c.dataset.fertig = 1;
 }
 let malt = 0; function malen() { if (malt) return; const nah = karten.find(k => k.da && !k.frisch), k = nah ?? karten.find(k => !k.frisch); if (!k) return; malt = setTimeout(() => { malt = 0; if (k.c.isConnected) { if (!k.s) vorbereiten(k); karteMalen(k); } else k.frisch = true; malen(); }, nah ? 0 : 60); }
 // Es laufen die erste Zeichnung jedes sichtbaren Lernbereichs und die unter dem Zeiger
@@ -269,7 +303,8 @@ function waehle(id) {
   V = VERSUCHE.find(v => v.id === id); lager.id = id; $('uebersicht').hidden = true; $('versuch').hidden = false; document.body.classList.remove('ueb'); $('tafelgrund').className = 'grund f-' + GEBIET[id]; thema = palette(GEBIET[id]); leeren();
   const hat = k => k.lb.find(b => liste(b).some(q => q.id === id)), kl = LEHRPLAN.find(k => k.k === lager.kl && hat(k)) ?? LEHRPLAN.find(hat), lb = kl && (kl.lb.find(b => b.nr === lager.nr && liste(b).some(q => q.id === id)) ?? hat(kl)); if (kl) { lager.kl = kl.k; lager.nr = lb.nr; } kopf();
   const g = grund(V); P = lager.P[V.id] = { ...g, ...lager.P[V.id] }; for (const k of Object.keys(P)) if (!(k in g)) delete P[k]; gi = 0; griff = null; zeiger = null; wKey = '';
-  vonVorn(null); laeuft = !V.still && !ruhig.matches; $('titel').textContent = V.n; $('zieh').textContent = V.zieh ?? ''; $('modell').innerHTML = satz(V.m ?? ''); cv.setAttribute('aria-label', `Animation ${V.n}: ${THEORIE[id].u.replace(/\$/g, '')}`);
+  vonVorn(null); laeuft = !V.still && !ruhig.matches; $('titel').textContent = V.n; $('modell').innerHTML = satz(V.m ?? '');
+  lage = lager.A[id] ?? 'raum'; finger.clear(); szene = null; fahrt = null; blick = { a: -34, e: 14, zoom: .82 }; ansicht(); fahre(GERADE, 1.3);
   document.title = V.n + ', Physiklabor'; $('frage').textContent = V.q; $('zurueckzu').textContent = kl ? `Klasse ${kl.k}, ${lb.kurz ?? lb.n}` : 'Übersicht'; $('zurueckzu').href = '#klasse-' + lager.kl + (lb ? '/' + lb.nr : '');
   $('lauf').hidden = !!V.still; $('ton').hidden = !(V.ton || V.klang); reglerBauen(); grafWahl(); tabelle(); knopf(); auswertung(); groesse(cv, 'b');
   $('tipps').replaceChildren(...V.tips.map(([t, o]) => el('button', { type: 'button', on: { click: () => stelle(o) } }, t)));
@@ -312,7 +347,7 @@ const adresse = mit => { const g = grund(V), o = mit ? V.p.filter(p => p.lies ||
 $('link').onclick = async () => { const a = adresse(1); try { await navigator.clipboard.writeText(a); melden($('link'), 'Link kopiert'); } catch { prompt('Link zu dieser Animation', a); } };
 // Das Arbeitsblatt zeigt das Bild so, wie es gerade steht, auf weißem Grund. Lichtbilder bleiben dunkel, sonst sieht man die Strahlen nicht.
 $('druck').onclick = async () => {
-  const c = el('canvas', { width: 1600, height: 1000 }), g = new Stift(c.getContext('2d')), f = GEBIET[V.id], nachts = dunkel, u = UNTERRICHT[V.id]; g.c.setTransform(2.5, 0, 0, 2.5, 0, 0); dunkel = false; const T = f === 'optik' ? palette(f) : { ...palette(f), bg: '#ffffff', wm: '#ffffff' }; dunkel = nachts;
+  const c = el('canvas', { width: 1600, height: 1000 }), g = new Stift(c.getContext('2d')), f = GEBIET[V.id], u = UNTERRICHT[V.id], T = palette(f, 1); g.c.setTransform(2.5, 0, 0, 2.5, 0, 0);
   g.neu(640, 400, T, [640, 400]); V.draw(g, s, P); g.fertig(); neuZeichnen = true; const b = el('img', { src: c.toDataURL(), alt: '' }), html = (t, k) => { const e = el(t); e.innerHTML = satz(k); return e; };
   const ein = V.p.filter(p => !p.tg).map(p => { const v = wert(p); return `${p.n}: ${p.op ? p.op.find(o => +o[0] === +v)?.[1] : zahl(p, v) + (p.u ? ' ' + p.u : '')}`; });
   $('blatt').replaceChildren(el('p', { className: 'namen' }, el('span', {}, 'Name'), el('span', {}, 'Klasse'), el('span', {}, 'Datum')), el('h1', {}, V.n), el('p', {}, V.q), b, el('p', { className: 'klein' }, ein.join('; ')),
@@ -322,9 +357,9 @@ $('druck').onclick = async () => {
 addEventListener('afterprint', () => { $('blatt').hidden = true; });
 
 function anfang(d) {
-  let q = null; try { q = d?.P ? d : JSON.parse(localStorage.getItem(SCHLUESSEL)); } catch {} if (q?.P) lager = { id: q.id, kl: LEHRPLAN.some(k => k.k === q.kl) ? q.kl : 7, nr: q.nr, P: q.P, M: q.M ?? {} };
+  let q = null; try { q = d?.P ? d : JSON.parse(localStorage.getItem(SCHLUESSEL)); } catch {} if (q?.P) lager = { id: q.id, kl: LEHRPLAN.some(k => k.k === q.kl) ? q.kl : 7, nr: q.nr, P: q.P, M: q.M ?? {}, A: q.A ?? {} };
   faerben(); if (!weg()) d?.P && VERSUCHE.some(v => v.id === q.id) ? waehle(q.id) : uebersicht(); requestAnimationFrame(t => { zuletzt = t; bild(t); });
 }
 anfang();
-window.LABOR = { thema: () => thema, palette: id => palette(GEBIET[id]), grund, stand: () => ({ V, P, s, laeuft }), setze, waehle, schrittVor };
+window.LABOR = { thema: () => thema, palette: id => palette(GEBIET[id]), grund, stand: () => ({ V, P, s, laeuft, lage, blick, szene }), setze, waehle, schrittVor, stelleAnsicht, raumAn, ruhe: () => { fahrt = null; blick = { ...GERADE }; malenGross(); } };
 }

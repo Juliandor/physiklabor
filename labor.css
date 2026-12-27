@@ -1,11 +1,9 @@
-:root{color-scheme:light dark;--bg:light-dark(#fff,#161616);--ink:light-dark(#111,#f4f4f2);--matt:light-dark(#595959,#adadaa);--schrift:Archivo,"Helvetica Neue",Arial,sans-serif;--rand:max(16px,calc(50vw - 640px + 24px))}
+/* Bühne und Übersicht sind immer blauschwarz, der Leseteil darunter folgt der Einstellung des Geräts */
+:root{color-scheme:light dark;--nacht:#05070f;--bg:light-dark(#fff,#0a0f1c);--ink:light-dark(#111,#f3f7ff);--matt:light-dark(#595959,#a9b5cb);--linie:color-mix(in srgb,var(--ink) 24%,transparent);--glas:color-mix(in srgb,var(--ink) 5%,transparent);--akz:#8fc9ff;--schrift:Archivo,"Helvetica Neue",Arial,sans-serif;--rand:max(16px,calc(50vw - 640px + 24px))}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-/* Jedes Teilgebiet hat seine Farbe, die Werte stehen auch in labor.js (FELD) */
-.f-mech{--g:light-dark(#f7d95c,#3b3009)}.f-strom{--g:light-dark(#c8dca4,#22331a)}.f-waerme{--g:light-dark(#f8c7a6,#48230f)}.f-welle{--g:light-dark(#a9d6d0,#10383a)}.f-atom{--g:light-dark(#d6c8ec,#30264f)}
-.f-optik{--g:light-dark(#1b2350,#141a3a)}
-:root:not([data-theme=dark]) .f-optik{--g:#1b2350}
-.f-optik{color-scheme:dark}
-.grund{background:var(--g);color:var(--ink);--matt:color-mix(in srgb,var(--ink) 78%,var(--g))}
+/* Jedes Teilgebiet hat seine Kennfarbe, die Werte stehen auch in labor.js (FELD) */
+.f-mech{--akz:#ffbe5c}.f-strom{--akz:#7fe0a4}.f-waerme{--akz:#ff9068}.f-welle{--akz:#62d6cd}.f-atom{--akz:#b7a1ff}.f-optik{--akz:#8fc9ff}
+.oben,#uebersicht,#tafelgrund,body.ueb{color-scheme:dark;--bg:var(--nacht);background:var(--nacht);color:var(--ink)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 var(--schrift);overflow-x:clip}
@@ -18,78 +16,89 @@ a{color:inherit;text-decoration-thickness:1px;text-underline-offset:3px}
 a,button,input,select{font:inherit}
 button,input,select{color:inherit}
 :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-button{min-height:44px;padding:0;border:0;background:none;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;cursor:pointer}
-button:hover,a:hover{text-decoration-thickness:3px}
-button.voll{min-width:128px;padding:0 20px;background:var(--ink);color:var(--g);text-decoration:none;font-weight:700}
-button.voll:hover{outline:2px solid var(--ink);outline-offset:2px}
-select{min-height:44px;padding:0 10px;border:2px solid var(--ink);border-radius:0;background:var(--g,var(--bg));cursor:pointer}
+button{min-height:44px;padding:4px 17px;border:1px solid var(--linie);border-radius:22px;background:var(--glas);line-height:1.25;cursor:pointer;transition:border-color .15s,background-color .15s}
+button:hover{border-color:var(--ink);background:color-mix(in srgb,var(--ink) 12%,transparent)}
+a:hover{text-decoration-thickness:3px}
+button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+button.voll{min-width:124px;background:var(--akz);border-color:var(--akz);color:var(--nacht);font-weight:700}
+button.voll:hover{background:color-mix(in srgb,var(--akz) 82%,#fff);border-color:color-mix(in srgb,var(--akz) 82%,#fff)}
+select{min-height:44px;padding:0 10px;border:1px solid var(--linie);border-radius:10px;background:light-dark(#fff,#0f1626);cursor:pointer}
+select:hover{border-color:var(--ink)}
 .nurton{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
-.oben{display:flex;align-items:center;gap:0 36px;flex-wrap:wrap;padding:0 var(--rand)}
+.oben{border-bottom:1px solid var(--linie);display:flex;align-items:center;gap:0 36px;flex-wrap:wrap;padding:0 var(--rand)}
 #marke{display:flex;align-items:center;min-height:64px;font-size:21px;font-weight:700;text-decoration:none}
 #klassen{display:flex;align-items:center}
 #klassen span{margin-right:6px}
 #klassen a{display:grid;place-items:center;min-width:44px;min-height:44px;color:var(--matt);text-decoration:none}
 #klassen a:hover{color:var(--ink);text-decoration:underline}
 #klassen a[aria-current]{color:var(--ink);font-weight:700}
-#suche{margin-left:auto;width:220px;height:44px;padding:0;border:0;border-bottom:2px solid var(--ink);border-radius:0;background:none}
+#suche{margin-left:auto;width:220px;height:44px;padding:0;border:0;border-bottom:1px solid var(--linie);border-radius:0;background:none}
+#suche:hover,#suche:focus{border-color:var(--ink)}
 #suche::placeholder{color:var(--matt);opacity:1}
 /* In der Übersicht sind die Klassenzahlen zugleich die Überschrift */
+.ueb .oben{border:0}
 .ueb #klassen{order:3;width:100%;gap:0 clamp(4px,2vw,26px);padding:14px 0 20px;font-size:clamp(32px,6.2vw,76px);font-stretch:78%;line-height:1;letter-spacing:-.02em}
-.ueb #klassen a{min-width:1.35em;padding:0 .1em;font-weight:700;color:light-dark(#858581,#7a7a76)}
+.ueb #klassen a{min-width:1.35em;padding:0 .1em;font-weight:700;color:#75829b}
 .ueb #klassen a:hover,.ueb #klassen a[aria-current]{color:var(--ink);text-decoration:none}
 .ueb #klassen span{font-weight:700;margin-right:.18em}
 
 #kopfzeile{padding:8px var(--rand) 28px}
 #klassentext{margin-top:8px}
 #sprung{display:flex;flex-wrap:wrap;gap:6px 10px;padding:0 var(--rand) 34px}
-#sprung a{display:flex;align-items:center;min-height:44px;padding:4px 14px;background:var(--g);color:var(--ink);text-decoration:none;line-height:1.2}
-#sprung a:hover{text-decoration:underline;text-decoration-thickness:2px}
+#sprung a{display:flex;align-items:center;gap:9px;min-height:44px;padding:4px 16px;border:1px solid var(--linie);border-radius:22px;background:var(--glas);text-decoration:none;line-height:1.2}
+#sprung a::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:var(--akz);box-shadow:0 0 9px var(--akz)}
+#sprung a:hover{border-color:var(--akz)}
 .bereich{padding-bottom:14px}
-.band{padding:16px var(--rand) 18px}
+.band{margin:0 var(--rand);padding:18px 0 0;border-top:1px solid var(--akz);background:linear-gradient(color-mix(in srgb,var(--akz) 13%,transparent),transparent 46px)}
 .band h2{max-width:26em}
 .themen{display:grid;gap:34px 24px;padding:26px var(--rand) 14px}
-.thema{border-top:3px solid var(--ink)}
-.thema h3{padding:7px 0 14px;font-size:20px;font-stretch:88%;line-height:1.2;text-wrap:balance;hyphens:auto}
+.thema h3{padding:0 0 12px;font-size:19px;color:var(--matt);font-weight:600;font-stretch:88%;line-height:1.2;text-wrap:balance;hyphens:auto}
 .karten{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 24px;align-items:start}
 .karte{display:block;text-decoration:none}
-.karte canvas{display:block;width:100%;aspect-ratio:16/10;background:var(--g)}
+.karte canvas{display:block;width:100%;aspect-ratio:16/10;background:var(--nacht);border:1px solid color-mix(in srgb,#b9ceff 22%,transparent);border-radius:12px;transition:border-color .15s,box-shadow .15s}
+.karte:hover canvas,.karte:focus-visible canvas{border-color:var(--akz);box-shadow:0 0 22px -6px var(--akz)}
 .karte b{display:block;margin-top:7px;font-weight:500;line-height:1.25;hyphens:auto}
 .karte:hover b{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
 .karte small{display:block;font-size:15px;line-height:1.3;color:var(--matt)}
 .quelle{padding:26px var(--rand) 44px;font-size:15px}
 
-#tafelgrund{padding:20px var(--rand) 40px}
+#tafelgrund{padding:20px var(--rand) 44px}
 .pfad{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 28px}
 .pfad a{display:inline-flex;align-items:center;min-height:44px}
 #frage{margin-top:10px;max-width:60ch;font-size:20px;line-height:1.35;text-wrap:pretty}
-.arbeit{display:grid;grid-template-columns:minmax(0,1fr) 316px;gap:0 48px;margin-top:20px;align-items:start}
+.arbeit{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:0 32px;margin-top:20px;align-items:start}
 .bild{position:relative;aspect-ratio:16/10;max-height:72vh;width:100%;overflow:hidden}
 .bild canvas,.grafbild canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;user-select:none;-webkit-user-select:none}
-.lauf{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:center;padding-top:18px}
-.lauf label{display:flex;align-items:center;gap:8px}
+#ansicht{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+#bild[tabindex="0"]{cursor:move;border-radius:12px}#bild.dreht{cursor:grabbing!important}#bild:focus-visible{outline-offset:-3px}
+#zoom{position:absolute;right:10px;bottom:10px;display:flex;gap:8px}
+#zoom button{width:44px;padding:0;font-size:22px;background:color-mix(in srgb,var(--nacht) 70%,transparent)}
+.lauf{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding-top:18px}
+.lauf label{display:flex;align-items:center;gap:8px;margin-left:8px}
 .lauf output{margin-left:auto;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
-#zieh{margin-top:12px;max-width:66ch;text-wrap:pretty}
-.werkzeug{display:flex;flex-wrap:wrap;gap:0 26px;margin-top:10px}
-aside{display:grid;gap:34px}
+#zieh{margin-top:14px;max-width:66ch;color:var(--matt);text-wrap:pretty}
+.werkzeug{display:flex;flex-wrap:wrap;gap:8px 10px;margin-top:16px}
+aside{display:grid;gap:22px;padding:16px 20px 20px;border:1px solid var(--linie);border-radius:18px;background:color-mix(in srgb,#9dbcff 6%,var(--nacht))}
+#ablesen{padding-top:16px;border-top:1px solid var(--linie)}
 aside h2{font-size:21px}
 .kopf{display:flex;align-items:center;justify-content:space-between;min-height:44px}
 .zeile{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;column-gap:10px;padding-top:10px}
 .zeile label{line-height:1.2;padding-bottom:3px}
 .feld{display:flex;align-items:baseline;gap:6px}
-.feld input{width:62px;height:32px;padding:0 2px;border:0;border-bottom:1px solid var(--ink);border-radius:0;background:none;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.feld input{width:62px;height:32px;padding:0 2px;border:0;border-bottom:1px solid var(--linie);border-radius:0;background:none;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
 .feld span{min-width:34px;font-size:15px}
-/* Schieber wie am Rechenschieber: Teilung und Läufer */
-input[type=range]{grid-column:1/-1;-webkit-appearance:none;appearance:none;width:100%;height:38px;margin:0;cursor:pointer;background:linear-gradient(var(--ink),var(--ink)) 5px 12px/calc(100% - 10px) 2px no-repeat,repeating-linear-gradient(90deg,var(--ink) 0 1px,transparent 1px 10%) 5px 14px/calc(100% - 10px) 8px no-repeat}
+/* Schieber: Der Teil links vom Knopf leuchtet in der Kennfarbe */
+input[type=range]{grid-column:1/-1;-webkit-appearance:none;appearance:none;width:100%;height:38px;margin:0;cursor:pointer;background:linear-gradient(var(--akz),var(--akz)) 0 50%/var(--q,0%) 3px no-repeat,linear-gradient(var(--linie),var(--linie)) 0 50%/100% 3px no-repeat}
 input[type=range]::-webkit-slider-runnable-track{height:38px;background:none}
 input[type=range]::-moz-range-track{height:38px;background:none}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:28px;margin-top:2px;border-radius:0;background:linear-gradient(90deg,transparent 5px,var(--g) 5px 7px,transparent 7px),var(--ink);border:0}
-input[type=range]::-moz-range-thumb{width:12px;height:28px;border-radius:0;background:linear-gradient(90deg,transparent 5px,var(--g) 5px 7px,transparent 7px),var(--ink);border:0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:10px;border-radius:50%;background:#fff;border:0;box-shadow:0 0 0 3px color-mix(in srgb,var(--akz) 55%,transparent),0 0 14px var(--akz)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:0;box-shadow:0 0 0 3px color-mix(in srgb,var(--akz) 55%,transparent),0 0 14px var(--akz)}
 .schalter{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer;line-height:1.25}
-.schalter input{flex:none;width:21px;height:21px;margin:0;accent-color:var(--ink);cursor:pointer}
+.schalter input{flex:none;width:21px;height:21px;margin:0;accent-color:var(--akz);cursor:pointer}
 .wahl{display:grid;gap:4px;padding:10px 0 4px}
 .wahl select{width:100%}
-#knoepfe{display:flex;flex-wrap:wrap;gap:0 20px}#knoepfe:not(:empty){margin-top:8px}
+#knoepfe{display:flex;flex-wrap:wrap;gap:8px}#knoepfe:not(:empty){margin-top:12px}
 summary{min-height:44px;display:flex;align-items:center;cursor:pointer;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;list-style:none}
 summary::-webkit-details-marker{display:none}
 #ablesen dl>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:5px 0}
@@ -99,21 +108,21 @@ summary::-webkit-details-marker{display:none}
 #ablesen dd b{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
 #ablesen dd b.wort{font-size:17px;white-space:normal;line-height:1.25;display:inline-block}
 #ablesen dd span{margin-left:4px}
-#ablesen .gesucht{outline:3px solid var(--ink);outline-offset:3px}
+#ablesen .gesucht{outline:2px solid var(--akz);outline-offset:3px;border-radius:4px}
+#notiz{margin-top:12px}.kopf button{min-height:44px;padding-inline:14px;font-size:15px}
 
 #unten{padding:44px var(--rand) 64px;display:grid;gap:60px}
-.auswertung{display:grid;grid-template-columns:minmax(0,1fr) 316px;gap:32px 48px;align-items:start}
-#grafwahl{display:flex;flex-wrap:wrap;gap:0 24px}
-#grafwahl button[aria-pressed=true]{text-decoration:none;font-weight:700}
+.auswertung{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:32px;align-items:start}
+#grafwahl{display:flex;flex-wrap:wrap;gap:8px}#grafwahl:not(:empty){margin-bottom:12px}
 #grafname{min-height:44px;display:flex;align-items:center}#grafname:empty{display:none}
 #legende{display:flex;flex-wrap:wrap;gap:4px 22px}#legende:not(:empty){padding:2px 0 8px}
 #legende span{display:flex;align-items:center;gap:8px}
 .grafbild{position:relative;height:380px}
-#tipps{display:grid;justify-items:start;margin-top:4px}
-.ohne #t-tipps{grid-column:1/-1}.ohne #tipps{display:flex;flex-wrap:wrap;gap:0 28px}
-#tipps button{text-align:left;line-height:1.3;padding-block:10px}
+#tipps{display:grid;justify-items:start;gap:8px;margin-top:12px}
+.ohne #t-tipps{grid-column:1/-1}.ohne #tipps{display:flex;flex-wrap:wrap}
+#tipps button{text-align:left;line-height:1.3;padding-block:9px}
 .name{position:sticky;left:0;background:var(--bg);min-width:44px;text-align:left}
-#messknoepfe{display:flex;flex-wrap:wrap;gap:0 24px;margin-top:10px}
+#messknoepfe{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .scroll{overflow-x:auto;margin-top:14px}
 table{border-collapse:collapse;font-variant-numeric:tabular-nums}
 th,td{padding:6px 16px 6px 0;text-align:right;white-space:nowrap}
@@ -124,19 +133,19 @@ th{font-size:15px;font-weight:600;line-height:1.2;white-space:normal;min-width:9
 .achsen label:not(.schalter){display:flex;align-items:center;gap:8px;max-width:100%}
 #gerade{margin-top:12px;font-weight:600}
 #unterricht{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:36px 48px;align-items:start}
-.merke{padding:22px 26px 28px}
+.merke{padding:20px 24px 26px;border:1px solid color-mix(in srgb,var(--akz) 60%,var(--bg));border-radius:18px;background:light-dark(color-mix(in srgb,var(--akz) 16%,#fff),color-mix(in srgb,var(--akz) 10%,#0a0f1c))}
 .merke p{margin-top:10px;font-size:20px;line-height:1.45;text-wrap:pretty}
 .merke .katex{font-size:1.05em}
 #aufgaben{margin:12px 0 0;padding-left:1.4em;display:grid;gap:20px}
 #aufgaben li::marker{font-weight:700}
 #aufgaben li{padding-left:.3em}
 #aufgaben p{max-width:64ch;text-wrap:pretty}
-#aufgaben details{display:inline-block;margin-right:26px;vertical-align:top}
+#aufgaben details{display:inline-block;margin-right:18px;vertical-align:top}#aufgaben button{margin-top:4px}
 #aufgaben details[open]{display:block;margin-right:0}
-#aufgaben details p{padding-left:14px;border-left:4px solid var(--ink)}
+#aufgaben details p{padding-left:14px;border-left:2px solid var(--linie)}
 #blatt{display:none}
 
-.theorie{display:grid;grid-template-columns:minmax(0,1fr) 316px;gap:32px 48px;margin-top:16px;align-items:start}
+.theorie{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:32px;margin-top:16px;align-items:start}
 #herleitung p{max-width:64ch;text-wrap:pretty}
 #herleitung p+p{margin-top:14px}
 .gl{margin:14px 0 24px 32px}
@@ -166,6 +175,7 @@ sub,sup{font-size:.72em;line-height:0}
 #tafelgrund:fullscreen h1{font-size:32px}
 #tafelgrund:fullscreen .arbeit{margin-top:10px}
 #tafelgrund:fullscreen .bild{aspect-ratio:auto;height:calc(100vh - 210px);max-height:none}
+#tafelgrund:fullscreen #ansicht:not([hidden])~.bild{height:calc(100vh - 266px)}#tafelgrund:fullscreen #bild[tabindex="0"]{touch-action:none}
 
 /* Auf breiten Schirmen stehen mehrere Themen nebeneinander und teilen sich ein Spaltenraster */
 @supports(grid-template-columns:subgrid){@media(min-width:821px){
@@ -174,13 +184,13 @@ sub,sup{font-size:.72em;line-height:0}
   .themen:not(.treffer) .thema>*{grid-column:1/-1}.themen:not(.treffer) .karten{grid-template-columns:subgrid}
   .n1{grid-column:span 1}.n2{grid-column:span 2}.n3{grid-column:span 3}.n4,.n5{grid-column:span 4}
 }@media(min-width:1180px){.themen:not(.treffer){grid-template-columns:repeat(5,minmax(0,1fr))}.n5{grid-column:span 5}}}
-@media(max-width:1000px){.arbeit,.auswertung,.theorie,#unterricht{grid-template-columns:minmax(0,1fr)}.arbeit{gap:34px}aside{grid-template-columns:repeat(2,minmax(0,1fr));gap:34px 48px}.bild{max-height:58vh}#tipps{display:flex;flex-wrap:wrap;gap:0 24px}}
+@media(max-width:1000px){.arbeit,.auswertung,.theorie,#unterricht{grid-template-columns:minmax(0,1fr)}.arbeit{gap:28px}aside{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 40px}#ablesen{padding-top:0;border:0}.bild{max-height:58vh}#tipps{display:flex;flex-wrap:wrap}}
 @media(max-width:820px){#klassen span{display:none}.ueb #klassen{justify-content:space-between}#suche{width:auto;flex:1}.karten{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:640px){
   .oben{gap:0 20px}#marke{min-height:58px}body:not(.ueb) #klassen{order:3;width:100%;justify-content:space-between}.ueb #klassen{gap:0}.ueb #klassen a{flex:1;min-width:0;padding:0}
-  #sprung{gap:6px;padding-bottom:26px}#sprung a{padding:4px 11px}.band{padding-block:12px 14px}.bereich{padding-bottom:22px}.themen{gap:28px;padding-block:20px 8px}.karten{gap:18px 16px}.karte b{font-size:16px}
-  #tafelgrund{padding-top:8px}#naechste{display:none}#frage{font-size:18px}aside{grid-template-columns:minmax(0,1fr)}.bild{width:auto;margin-inline:-16px}.feld input{height:40px}.lauf{gap:4px 20px}
-  .grafbild{height:300px;margin-inline:-16px}.gl{margin-left:0}.gl .katex{font-size:1.1em}.merke{margin-inline:-16px;padding:18px 16px 22px}.achsen label:not(.schalter){width:100%;justify-content:space-between}.achsen select{max-width:70%}
+  #sprung{gap:6px;padding-bottom:26px}#sprung a{padding:4px 13px}.band{padding-top:14px}.bereich{padding-bottom:22px}.themen{gap:28px;padding-block:20px 8px}.karten{gap:18px 16px}.karte b{font-size:16px}
+  #tafelgrund{padding-top:8px}#naechste{display:none}#frage{font-size:18px}aside{grid-template-columns:minmax(0,1fr);margin-inline:-6px;padding:14px 16px 18px}#ablesen{padding-top:14px;border-top:1px solid var(--linie)}#ansicht{gap:6px;flex-wrap:nowrap}#ansicht button{flex:1 1 auto;padding-inline:4px;font-size:16px}.bild{width:auto;margin-inline:-16px}.feld input{height:40px}.lauf{gap:8px}.lauf label{margin-left:0}
+  .grafbild{height:300px;margin-inline:-16px}.gl{margin-left:0}.gl .katex{font-size:1.1em}.merke{margin-inline:-6px;padding:16px 16px 20px}.achsen label:not(.schalter){width:100%;justify-content:space-between}.achsen select{max-width:70%}
 }
 @media print{
   @page{margin:16mm}
